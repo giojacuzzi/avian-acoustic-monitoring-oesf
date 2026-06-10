@@ -115,11 +115,27 @@ trait_data = trait_data %>% mutate(
 trait_data = trait_data %>%
   mutate(group_migrant = case_when(
     migration == "1" ~ "resident",
-    migration == "2" ~ "partial migrant",
+    migration == "2" ~ "resident", # "partial migrant",
     migration == "3" ~ "migrant",
     TRUE ~ "other"
   )
 )
+trait_data = trait_data %>%
+  mutate(group_migrant_rmm = case_when(
+    migration == "1" ~ "resident",
+    migration == "2" ~ "migrant", # "partial migrant",
+    migration == "3" ~ "migrant",
+    TRUE ~ "other"
+  )
+)
+trait_data = trait_data %>%
+  mutate(group_migrant_rpm = case_when(
+    migration == "1" ~ "resident",
+    migration == "2" ~ "partial migrant", # "partial migrant",
+    migration == "3" ~ "migrant",
+    TRUE ~ "other"
+  )
+  )
 
 # Habitat association (e.g. early seral vs old-forest)
 # Phalan et al. 2018

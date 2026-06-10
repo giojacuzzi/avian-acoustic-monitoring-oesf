@@ -14,8 +14,9 @@
 #      8 filter+pull calls replaced with a single named-vector lookup
 #   e) Pointless single-iteration for(k in seq_along(regions)) loop removed
 
-path_msom = "data/cache/models/prefinal_msom_jags_nofp_all.rds"
+path_msom = "data/cache/models/msom_jags_nofp_all.rds"
 
+source("src/global.R")
 library(parallel)
 
 ## CONFIG:
@@ -24,7 +25,7 @@ cover_classification             = "clean_strata_4"
 t                                = 2020
 cell_resolution                  = 100 # 9h @ 100
 
-calc_homerange_vars = FALSE
+calc_homerange_vars = TRUE
 calc_local_vars = TRUE
 
 ### OUTPUT:
@@ -46,7 +47,6 @@ rm(model_data)
 message("Current time ", time_start_global <- Sys.time())
 
 #################################################################################
-source("src/global.R")
 
 version             = rsfris_version_years %>% filter(year == t) %>% pull(version)
 rsfris_version_path = paste0("data/environment/rsfris_study_area/", version)

@@ -1,4 +1,4 @@
-path_msom = "data/cache/models/msom_jags_nofp_migrant.rds"
+path_msom = "data/cache/models/msom_jags_nofp_forage_substrate.rds"
 
 source("src/global.R")
 library(reshape2)

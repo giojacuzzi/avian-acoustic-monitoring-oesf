@@ -183,6 +183,8 @@ print(species_to_remove)
 ylist[species_to_remove] = NULL
 species = names(ylist)
 
+stop("MANGO")
+
 # Observed naive species occurrence
 total_occurrences = total_occurrences %>% filter(species %in% names(ylist))
 message(length(species), " species detected")
