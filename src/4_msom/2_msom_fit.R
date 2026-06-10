@@ -28,7 +28,6 @@ param_alpha_homerange_names = c(
   "pcnt_standinit",
   "pcnt_thin",
   "pcnt_mature"
-  # TODO: patch area?
   # "density_edge_cw", # ~ pcnt_standinit
   # "aggregation_idx"  # ~ various pcnt covers depending on scale (very small [western flycatcher] or large [bald eagle])
   # "shape_idx"        # ~ various pcnt covers depending on scale
@@ -183,6 +182,8 @@ if (grouping == "forage_behavior") { # Only 1 member per group
 if (grouping == "forage_substrate") { # Only 1 member per group
   species_to_exclude = unique(c(species_to_exclude, c("marbled murrelet")))
 }
+species_to_exclude = unique(c(species_to_exclude, c("bald eagle"))) # large home range conflates coast proximity with stage
+
 message("Excluding ", length(species_to_exclude), " species with insufficient observations: ")
 print(species_to_exclude)
 species_to_include = setdiff(species, species_to_exclude)
@@ -568,7 +569,7 @@ msom = jags(data = msom_data,
             # Shorter test for home:
             # n.chains = 3, n.adapt = 500, n.iter = 2500, n.burnin = 500, n.thin = 1, parallel = FALSE, # 12 hr for fp; 3 hr for nofp
             # Final run (~50 hr):
-            n.chains = 3, n.adapt = 10000, n.iter = 60000, n.burnin = 20000, n.thin = 10, parallel = TRUE,
+            n.chains = 3, n.adapt = 10000, n.iter = 80000, n.burnin = 20000, n.thin = 10, parallel = TRUE,
             DIC = FALSE, verbose=TRUE)
 
 message("Finished running JAGS (", round(msom$mcmc.info$elapsed.mins / 60, 2), " hr)")

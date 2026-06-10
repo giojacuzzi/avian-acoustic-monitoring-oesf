@@ -14,7 +14,7 @@
 #      8 filter+pull calls replaced with a single named-vector lookup
 #   e) Pointless single-iteration for(k in seq_along(regions)) loop removed
 
-path_msom = "data/cache/models/prefinal_msom_jags_nofp_all.rds"
+path_msom = "data/cache/models/msom_jags_nofp_all.rds"
 
 library(parallel)
 
@@ -24,7 +24,7 @@ cover_classification             = "clean_strata_4"
 t                                = 2020
 cell_resolution                  = 100 # 9h @ 100
 
-calc_homerange_vars = FALSE
+calc_homerange_vars = TRUE
 calc_local_vars = TRUE
 
 ### OUTPUT:
@@ -60,7 +60,7 @@ rast_cover = rast(path_rast_cover)
 pnts = switch(
   pnts_name,
   landscape = {
-    landscape_planning_units_pnts = landscape_planning_units_clean
+    landscape_planning_units_pnts = landscape_planning_units
     bbox     = st_bbox(landscape_planning_units_pnts)
     cellsize = cell_resolution
     grid     = st_sf(st_make_grid(x = st_as_sfc(bbox), cellsize = cellsize,
@@ -70,12 +70,12 @@ pnts = switch(
   },
   full = {
     # Crop rast cover to landscape planning units
-    lpu_vect = vect(landscape_planning_units_clean)
-    rast_cover_masked = mask(rast_cover, lpu_vect)
+    #lpu_vect = vect(landscape_planning_units)
+    rast_cover_masked = mask(rast_cover, vect(study_area))
     
     # TODO: Remove riparian buffers
     
-    mapview(rast_cover_masked) + mapview(landscape_planning_units) + mapview(aru_sites)
+    # mapview(rast_cover_masked) + mapview(landscape_planning_units) + mapview(aru_sites)
     
     pnts_sf = as.points(rast_cover_masked, values = FALSE, na.rm = TRUE)
     st_as_sf(pnts_sf)
@@ -84,7 +84,7 @@ pnts = switch(
 )
 
 message("Retrieved ", nrow(pnts), " points for '", pnts_name, "'")
-mapview(landscape_planning_units_clean) + mapview(pnts)
+# mapview(landscape_planning_units_clean) + mapview(pnts)
 
 #################################################################################
 species_trait_data = read.csv(path_trait_data)
