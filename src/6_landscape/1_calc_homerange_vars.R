@@ -60,7 +60,7 @@ rast_cover = rast(path_rast_cover)
 pnts = switch(
   pnts_name,
   landscape = {
-    landscape_planning_units_pnts = landscape_planning_units_clean
+    landscape_planning_units_pnts = landscape_planning_units
     bbox     = st_bbox(landscape_planning_units_pnts)
     cellsize = cell_resolution
     grid     = st_sf(st_make_grid(x = st_as_sfc(bbox), cellsize = cellsize,
@@ -70,12 +70,12 @@ pnts = switch(
   },
   full = {
     # Crop rast cover to landscape planning units
-    lpu_vect = vect(landscape_planning_units_clean)
-    rast_cover_masked = mask(rast_cover, lpu_vect)
+    #lpu_vect = vect(landscape_planning_units)
+    rast_cover_masked = mask(rast_cover, vect(study_area))
     
     # TODO: Remove riparian buffers
     
-    mapview(rast_cover_masked) + mapview(landscape_planning_units) + mapview(aru_sites)
+    # mapview(rast_cover_masked) + mapview(landscape_planning_units) + mapview(aru_sites)
     
     pnts_sf = as.points(rast_cover_masked, values = FALSE, na.rm = TRUE)
     st_as_sf(pnts_sf)
@@ -84,7 +84,7 @@ pnts = switch(
 )
 
 message("Retrieved ", nrow(pnts), " points for '", pnts_name, "'")
-mapview(landscape_planning_units_clean) + mapview(pnts)
+# mapview(landscape_planning_units_clean) + mapview(pnts)
 
 #################################################################################
 species_trait_data = read.csv(path_trait_data)
