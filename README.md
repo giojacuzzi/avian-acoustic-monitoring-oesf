@@ -1,7 +1,13 @@
 # avian-acoustic-monitoring-oesf
 
-Source code under `src` is numbered in order of execution.
+[![DOI](TODO)]()
 
-### Recommendations
-- Visual Studio Code with Microsoft extensions [Python](https://marketplace.visualstudio.com/items?itemName=ms-python.python), [Python Debugger](https://marketplace.visualstudio.com/items?itemName=ms-python.debugpy), and [Jupyter](https://marketplace.visualstudio.com/items?itemName=ms-toolsai.jupyter)
-- Install dependencies to a [virtual python environment](https://packaging.python.org/en/latest/guides/installing-using-pip-and-virtual-environments/) (.venv) that is used exclusively for this project. Create the environment manually, or via VS Code.
+This repository contains the reproducible methods and results presented in the research article:
+
+> Jacuzzi, G., Pekich, S., Olden, J.D. (in prep). Avian community responses to forest successional stage in a managed mosaic landscape.
+
+## Contents
+- `data` – Data for acoustic monitoring and classifier configuration, avian species detections and traits, environmental covariates and projections, and site metadata.
+- `src` – All source code for data processing, covariate calculation, statistical analyses, model predictions, and figure generation. See documentation within each script for details.
+
+Results can be reproduced in sequence with the manuscript beginning from script `src/4_msom.R`.
