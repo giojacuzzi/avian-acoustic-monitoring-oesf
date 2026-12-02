@@ -1,5 +1,5 @@
 # INPUT:
-path_msom = "data/cache/models/prefinal_msom_jags_nofp_all.rds" # "data/cache/models/msom_nofp_all_2026-02-12_19:37:00.rds"
+path_msom = "data/cache/models/FINAL_msom_jags_nofp_all.rds" # "data/cache/models/msom_nofp_all_2026-02-12_19:37:00.rds"
 path_trait_data = "data/cache/2_traits/1_agg_traits/trait_data.csv"
 ##########################################################################################################
 
@@ -194,7 +194,7 @@ mu_curve <- tibble(
 )
 
 # ---- Plot ---------------------------------------------------
-ggplot() +
+ fig_S3B = ggplot() +
   geom_line(data = pred_df,
             aes(x = yday, y = p_mean, group = species),
             color = "black", linewidth = 0.4, alpha = 0.15) +
@@ -205,15 +205,15 @@ ggplot() +
             aes(x = yday, y = p_mean),
             color = "black", linewidth = 1.2) +
   scale_y_continuous(limits = c(0, 1),
-                     labels = scales::percent_format(accuracy = 1)) +
+                     labels = scales::percent_format(accuracy = 1),
+                     expand = c(0, 0)) +
   scale_x_continuous(
     breaks = c(91, 121, 152, 182, 213),
-    labels = c("Apr", "May", "Jun", "Jul", "Aug")
+    labels = c("April", "May", "June", "July", "August"),
+    expand = c(0, 0)
   ) +
   labs(
     x        = "Day of year",
-    y        = "p(detection | present)",
-    title    = "Marginal detection probability vs. day of year",
-    subtitle = "Grey lines = species posterior means; black = community mean ± 95% CrI"
+    y        = "Marginal detection probability"
   ) +
-  theme(panel.grid.minor = element_blank())
+  theme(panel.grid.minor = element_blank()); print(fig_S3B)

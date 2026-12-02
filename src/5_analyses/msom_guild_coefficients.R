@@ -10,9 +10,9 @@ models = data.frame(
     "Foraging guild"
   ),
   path = c(
-    "data/cache/models/prefinal_msom_jags_nofp_all.rds",
-    "data/cache/models/prefinal_msom_jags_nofp_nest_ps.rds",
-    "data/cache/models/prefinal_msom_jags_nofp_forage_substrate.rds"
+    "data/cache/models/FINAL_msom_jags_nofp_all.rds",
+    "data/cache/models/FINAL_msom_jags_nofp_nest_ps.rds",
+    "data/cache/models/FINAL_msom_jags_nofp_forage_substrate.rds"
   )
 )
 
@@ -204,20 +204,12 @@ fig_guilds = ggplot(mu_alpha_site %>% filter(name %in% c("Stand Initiation", "Th
   geom_point(position = position_dodge(width = 0.5, reverse = TRUE), size = 1.25) +
   geom_errorbarh(aes(xmin = `2.5%`, xmax = `97.5%`), width = 0, linewidth = 0.4, position = position_dodge(width = 0.5, reverse = TRUE)) +
   geom_errorbarh(aes(xmin = `25%`, xmax = `75%`), width = 0, linewidth = 0.8, position = position_dodge(width = 0.5, reverse = TRUE)) +
-  scale_x_continuous(expand = expansion(mult = 0.02)) +
+  scale_x_continuous(breaks = c(-2,-1,0,1,2), expand = expansion(mult = 0.02)) +
   scale_alpha_identity(guide = "none") +
-  # scale_color_manual(values = c("gray20",
-  #                               viridis::turbo(n=10)[2:10]
-  #                               )) +
   scale_color_manual(values = c(
     "grey30",
     hue_pal()(9)
   )) +
-  # scale_color_manual(values = c(
-  #  "grey30",
-  #   setNames(hue_pal()(5),  nesting),
-  #   setNames(hue_pal()(4),  foraging)
-  # )) +
   labs(x = "Standardized coefficient estimate", y = "", color = "Guild") +
   theme(
     panel.border = element_blank(),
@@ -230,19 +222,29 @@ fig_guilds = ggplot(mu_alpha_site %>% filter(name %in% c("Stand Initiation", "Th
 ggsave("data/cache/figs/fig_guild_coefs.pdf", fig_guilds,
        width = 12, height = 3.5)
 
-ggplot(mu_alpha_site %>% filter(name %in% c("Season", "Elevation", "Distance Road", "Distance Watercourse")),
-       aes(x = mean, y = (model), color = group)) +
+# Other occurrence effects
+
+fig_s4 = ggplot(mu_alpha_site %>% filter(name %in% c("Season", "Elevation", "Distance Road", "Distance Watercourse")),
+       aes(x = mean, y = (model), color = group, alpha = pt_alpha)) +
   facet_wrap(~name) +
   geom_vline(xintercept = 0, color = "gray70", linetype = "solid") +
   geom_point(position = position_dodge(width = 0.5, reverse = TRUE), size = 1.25) +
   geom_errorbarh(aes(xmin = `2.5%`, xmax = `97.5%`), height = 0, linewidth = 0.4, position = position_dodge(width = 0.5, reverse = TRUE)) +
   geom_errorbarh(aes(xmin = `25%`, xmax = `75%`), height = 0, linewidth = 0.8, position = position_dodge(width = 0.5, reverse = TRUE)) +
   scale_x_continuous(expand = expansion(mult = 0.02)) +
+  scale_alpha_identity(guide = "none") +
+  scale_color_manual(values = c(
+    "grey30",
+    hue_pal()(9)
+  )) +
   labs(x = "Standardized coefficient estimate", y = "", color = "Guild") +
   theme(
     legend.position = "left",
     panel.grid.major.x = element_line(color = "gray90", linewidth = 0.3)
-  )
+  ); print(fig_s4)
+
+ggsave("data/cache/figs/fig_s4.pdf", fig_s4,
+       width = 7, height = 5)
 
 # Species coefficients ─────────────────────────────────────────────────────────────
 
@@ -388,7 +390,7 @@ mu_alpha_plot$name = factor(mu_alpha_plot$name, levels = c("bap_hwd_mean", "qmd_
 mu_alpha_plot = mu_alpha_plot %>%
   mutate(pt_alpha = ifelse(`25%` < 0 & `75%` > 0, 0.3, 1))
 
-fig_stage_plot = ggplot(mu_alpha_plot, aes(x = mean, y = fct_rev(name), color = stage, alpha = pt_alpha)) +
+fig_5 = ggplot(mu_alpha_plot, aes(x = mean, y = fct_rev(name), color = stage, alpha = pt_alpha)) +
   geom_vline(xintercept = 0, color = "gray") +
   geom_point(position = position_dodge(width = 0.5, reverse = TRUE), size = 2) +
   geom_errorbarh(aes(xmin = `2.5%`, xmax = `97.5%`), width = 0, linewidth = 0.4, position = position_dodge(width = 0.5, reverse = TRUE)) +
@@ -402,9 +404,9 @@ fig_stage_plot = ggplot(mu_alpha_plot, aes(x = mean, y = fct_rev(name), color = 
     axis.line.x  = element_line(color = "grey70"),
     axis.line.y  = element_line(color = "grey70"),
     panel.grid.major.x = element_line(color = "gray90", linewidth = 0.3),
-  ); print(fig_stage_plot)
+  ); print(fig_5)
 
-ggsave("data/cache/figs/fig_stage_plot.pdf", fig_stage_plot,
+ggsave("data/cache/figs/fig_5.pdf", fig_5,
        width = 7, height = 5)
 
 ggplot(results[["Nesting guild"]][["mu_alpha_plot"]], aes(x = mean, y = name, color = group, shape = stratum_4)) +
@@ -443,7 +445,247 @@ ggplot(results[["All species"]][["alpha_point"]] %>%
 
 # Detection effects
 
-ggplot(results[["All species"]][["mu_beta_point"]],
-       aes(x = mean, y = parameter, color = group)) +
-  geom_vline(xintercept = 0) + geom_point(position = position_dodge(width = 0.5), size = 2) +
-  geom_errorbarh(aes(xmin = `2.5%`, xmax = `97.5%`), width = 0.1, position = position_dodge(width = 0.5))
+mu_beta_point_all = rbind(
+  results[["All species"]][["mu_beta_point"]]
+)
+mu_beta_point_all$group = "All species"
+mu_beta_point_all$model = "All species"
+
+mu_beta_point_nesting = rbind(
+  results[["Nesting guild"]][["mu_beta_point"]]
+)
+mu_beta_point_nesting$group = str_to_sentence(mu_beta_point_nesting$group)
+mu_beta_point_nesting$model = "Nesting guild"
+
+mu_beta_point_foraging = rbind(
+  results[["Foraging guild"]][["mu_beta_point"]]
+)
+mu_beta_point_foraging$group = str_to_sentence(mu_beta_point_foraging$group)
+mu_beta_point_foraging$model = "Foraging guild"
+
+mu_beta_point = bind_rows(mu_beta_point_all, mu_beta_point_nesting, mu_beta_point_foraging)
+mu_beta_point$model = factor(mu_beta_point$model, levels = c("Foraging guild", "Nesting guild", "All species"))
+
+mu_beta_point = mu_beta_point %>%
+  mutate(pt_alpha = ifelse(`25%` < 0 & `75%` > 0, 0.3, 1))
+mu_beta_point = mu_beta_point %>%
+  mutate(name_alt = ifelse(grepl("_sq", parameter), paste0(name, "_sq"), name))
+
+nesting_groups  <- c("Cavity_p", "Cavity_s", "Ground", "Shrub", "Tree")
+foraging_groups <- c("Aerial forager", "Bark forager", "Foliage gleaner", "Ground forager")
+
+mu_beta_point <- mu_beta_point %>%
+  mutate(
+    g     = as.integer(str_extract(parameter, "(?<=\\[)\\d+(?=\\])")),
+    group = case_when(
+      !is.na(group)             ~ group,
+      model == "Nesting guild"  ~ nesting_groups[g],
+      model == "Foraging guild" ~ foraging_groups[g],
+      TRUE                      ~ group
+    )
+  )
+
+mu_beta_point$group = factor(mu_beta_point$group,
+                             levels = c("All species",
+                                        "Cavity_p", "Cavity_s", "Tree", "Shrub", "Ground",
+                                        "Aerial forager", "Bark forager", "Foliage gleaner", "Ground forager"),
+                             labels = c("All species",
+                                        "Cavity, primary", "Cavity, secondary", "Tree", "Shrub", "Ground",
+                                        "Aerial forager", "Bark forager", "Foliage gleaner", "Ground forager"))
+
+fig_S3A = ggplot(mu_beta_point %>% filter(!is.na(group)),
+                    aes(x = mean, y = (model), color = group, alpha = pt_alpha)) +
+  facet_wrap(~name_alt) +
+  geom_vline(xintercept = 0, color = "gray70", linetype = "solid") +
+  geom_point(position = position_dodge(width = 0.5, reverse = TRUE), size = 1.25) +
+  geom_errorbarh(aes(xmin = `2.5%`, xmax = `97.5%`), width = 0, linewidth = 0.4, position = position_dodge(width = 0.5, reverse = TRUE)) +
+  geom_errorbarh(aes(xmin = `25%`, xmax = `75%`), width = 0, linewidth = 0.8, position = position_dodge(width = 0.5, reverse = TRUE)) +
+  scale_x_continuous(expand = expansion(mult = 0.02)) +
+  scale_alpha_identity(guide = "none") +
+  scale_color_manual(values = c(
+    "grey30",
+    hue_pal()(9)
+  )) +
+  labs(x = "Standardized coefficient estimate", y = "", color = "Guild") +
+  theme(
+    panel.border = element_blank(),
+    axis.line.x  = element_line(color = "gray70"),
+    axis.line.y  = element_line(color = "gray70"),
+    legend.position = "left",
+    panel.grid.major.x = element_line(color = "gray90", linewidth = 0.3)
+  ); print(fig_S3A)
+
+fig_S3 = fig_S3A + theme(legend.position = "none") + fig_S3B + plot_layout(widths = c(3,2))
+fig_S3
+
+ggsave("data/cache/figs/fig_S3.pdf", fig_S3,
+       width = 10, height = 5)
+
+# Table S5
+table_S5 = do.call(rbind, lapply(names(results), function(grp) {
+  mu_tabs = results[[grp]][startsWith(names(results[[grp]]), "mu_beta")]
+  cols = c("group", "parameter", "name", "mean", "sd", "2.5%", "97.5%")
+  df = do.call(rbind, lapply(mu_tabs, function(x) x[, cols]))
+  df$grouping = grp  # or adjust if grouping differs from group name
+  df %>%
+    mutate(across(where(is.numeric), ~round(., 2)),
+           estimate = sprintf("%.2f (%.2f, %.2f)", mean, `2.5%`, `97.5%`)) %>%
+    rename(variable = name) %>%
+    select(grouping, group, parameter, variable, estimate, sd)
+}))
+table_S5
+write.csv(table_S5, "data/cache/figs/table_S5.csv", row.names = FALSE)
+
+# Table S6
+# {
+#   mu_alpha_table = results[["Foraging guild"]][startsWith(names(results[["Foraging guild"]]), "mu_alpha")]
+#   cols = c("group", "parameter", "name", "mean", "sd", "2.5%", "97.5%")
+#   mu_alpha_table = do.call(rbind, lapply(mu_alpha_table, function(x) x[, cols]))
+#   mu_alpha_table$group = "All species"
+#   mu_alpha_table$grouping = "Community"
+#   mu_alpha_table = mu_alpha_table %>% mutate(across(where(is.numeric), ~round(., 2)), estimate = sprintf("%.2f (%.2f, %.2f)", mean, `2.5%`, `97.5%`))
+#   mu_alpha_table = mu_alpha_table %>% rename(variable = name) %>% select(grouping, group, parameter, variable, estimate, sd)
+# }
+table_S6 = do.call(rbind, lapply(names(results), function(grp) {
+  mu_tabs = results[[grp]][startsWith(names(results[[grp]]), "mu_alpha")]
+  cols = c("group", "parameter", "name", "mean", "sd", "2.5%", "97.5%")
+  df = do.call(rbind, lapply(mu_tabs, function(x) x[, cols]))
+  df$grouping = grp  # or adjust if grouping differs from group name
+  df %>%
+    mutate(across(where(is.numeric), ~round(., 2)),
+           estimate = sprintf("%.2f (%.2f, %.2f)", mean, `2.5%`, `97.5%`)) %>%
+    rename(variable = name) %>%
+    select(grouping, group, parameter, variable, estimate, sd)
+}))
+table_S6
+write.csv(table_S6, "data/cache/figs/table_S6.csv", row.names = FALSE)
+
+## Table TODO
+
+# Build cross-model alpha_homerange ──────────────────────────────────────────
+alpha_homerange_combined = bind_rows(
+  results[["All species"]][["alpha_homerange"]]   %>% mutate(model = "All species"),
+  results[["Nesting guild"]][["alpha_homerange"]] %>% mutate(model = "Nesting guild"),
+  results[["Foraging guild"]][["alpha_homerange"]] %>% mutate(model = "Foraging guild")
+) %>%
+  mutate(
+    name = factor(name,
+                  levels = c("pcnt_standinit", "pcnt_thin", "pcnt_mature"),
+                  labels = c("Stand Initiation", "Thinned", "Mature")
+    ),
+    sp_name  = str_to_sentence(species),
+    model    = factor(model, levels = c("All species", "Nesting guild", "Foraging guild")),
+    pt_alpha = if_else(overlap0 == "1", 0.45, 1.0)
+  )
+
+# Order species by All-species Stand Initiation mean (consistent with fig_species)
+sp_order_combined = alpha_homerange_combined %>%
+  filter(name == "Stand Initiation", model == "All species") %>%
+  arrange(mean) %>%
+  pull(sp_name)
+
+alpha_homerange_combined = alpha_homerange_combined %>%
+  mutate(sp_name = factor(sp_name, levels = sp_order_combined))
+
+# Plot ─────────────────────────────────────────────────────────────────────────
+fig_species_crossmodel = ggplot(
+  alpha_homerange_combined,
+  aes(y = sp_name, color = model, alpha = pt_alpha)
+) +
+  facet_wrap(~name, nrow = 1) +
+  geom_vline(xintercept = 0, linewidth = 0.4, color = "gray70") +
+  geom_errorbarh(
+    aes(xmin = `2.5%`, xmax = `97.5%`),
+    width = 0, linewidth = 0.35,
+    position = position_dodge(width = 0.6, reverse = TRUE)
+  ) +
+  geom_errorbarh(
+    aes(xmin = `25%`, xmax = `75%`),
+    width = 0, linewidth = 0.75,
+    position = position_dodge(width = 0.6, reverse = TRUE)
+  ) +
+  geom_point(
+    aes(x = mean),
+    shape = 16, size = 1.2,
+    position = position_dodge(width = 0.6, reverse = TRUE)
+  ) +
+  scale_x_continuous(expand = expansion(mult = 0.01), breaks = c(-3,-2,-1,0,1,2,3)) +
+  scale_y_discrete(expand = expansion(add = c(0.8, 0.5))) +
+  scale_alpha_identity() +
+  scale_color_manual(
+    values = c("All species" = "grey30", "Nesting guild" = "#fc6964", "Foraging guild" = "#4893fb")
+  ) +
+  labs(
+    x     = "Coefficient estimate",
+    y     = NULL,
+    color = "Model"
+  ) +
+  theme(
+    panel.border          = element_blank(),
+    axis.line.x           = element_line(color = "gray70"),
+    axis.line.y           = element_line(color = "gray70"),
+    axis.text.y           = element_text(size = 7),
+    panel.grid.major.x    = element_line(color = "gray90", linewidth = 0.3),
+    legend.position       = "bottom"
+  )
+
+print(fig_species_crossmodel)
+
+ggsave("data/cache/figs/fig_species_coefs_crossmodel.pdf", fig_species_crossmodel,
+       width = 9, height = 10)
+
+alpha_homerange_combined %>%
+  select(sp_name, name, model, mean) %>%
+  pivot_wider(names_from = model, values_from = mean) %>%
+  mutate(
+    across(c(`All species`, `Nesting guild`, `Foraging guild`), sign),
+    n_pos     = rowSums(across(c(`All species`, `Nesting guild`, `Foraging guild`), ~ . > 0), na.rm = TRUE),
+    n_neg     = rowSums(across(c(`All species`, `Nesting guild`, `Foraging guild`), ~ . < 0), na.rm = TRUE),
+    n_agree   = pmax(n_pos, n_neg),
+    n_models  = n_pos + n_neg,
+    pct_agree = n_agree / n_models
+  ) %>% print(n = Inf)
+
+alpha_homerange_combined %>%
+  select(sp_name, name, model, mean) %>%
+  pivot_wider(names_from = model, values_from = mean) %>%
+  mutate(
+    across(c(`All species`, `Nesting guild`, `Foraging guild`), sign),
+    n_pos     = rowSums(across(c(`All species`, `Nesting guild`, `Foraging guild`), ~ . > 0), na.rm = TRUE),
+    n_neg     = rowSums(across(c(`All species`, `Nesting guild`, `Foraging guild`), ~ . < 0), na.rm = TRUE),
+    n_agree   = pmax(n_pos, n_neg),
+    n_models  = n_pos + n_neg,
+    pct_agree = n_agree / n_models
+  ) %>%
+  summarise(
+    n_total      = n(),
+    n_full_agree = sum(pct_agree == 1, na.rm = TRUE)
+  )
+
+alpha_homerange_combined %>%
+  select(sp_name, name, model, mean, overlap0) %>%
+  pivot_wider(names_from = model, values_from = c(mean, overlap0)) %>%
+  mutate(
+    across(starts_with("mean_"), sign),
+    n_pos    = rowSums(across(starts_with("mean_"), ~ . > 0), na.rm = TRUE),
+    n_neg    = rowSums(across(starts_with("mean_"), ~ . < 0), na.rm = TRUE),
+    n_agree  = pmax(n_pos, n_neg),
+    n_models = n_pos + n_neg,
+    pct_agree = n_agree / n_models
+  ) %>%
+  filter(
+    if_any(starts_with("overlap0_"), ~ . == "0")
+  ) %>%
+  summarise(
+    n_combos       = n(),
+    n_full_agree   = sum(pct_agree == 1,   na.rm = TRUE),
+    n_majority     = sum(pct_agree >= 2/3, na.rm = TRUE),
+    pct_full_agree = round(100 * n_full_agree / n_combos)
+  )
+
+alpha_homerange_agreement %>%
+  filter(
+    if_any(starts_with("overlap0_"), ~ . == "0"),
+    pct_agree < 1
+  ) %>%
+  select(sp_name, name, starts_with("mean_"), pct_agree)

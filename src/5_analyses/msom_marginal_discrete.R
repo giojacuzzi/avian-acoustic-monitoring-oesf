@@ -1,5 +1,5 @@
 # INPUT:
-path_msom = "data/cache/models/prefinal_msom_jags_nofp_all.rds" # "data/cache/models/msom_nofp_all_2026-02-12_19:37:00.rds"
+path_msom = "data/cache/models/FINAL_msom_jags_nofp_all.rds" # "data/cache/models/msom_nofp_all_2026-02-12_19:37:00.rds"
 path_trait_data = "data/cache/2_traits/1_agg_traits/trait_data.csv"
 ##########################################################################################################
 
@@ -223,10 +223,10 @@ if (FALSE) {
   source("src/msom_marginal_gradient.R")
   
   fig_6 = (fig_convalue_gradient + fig_6BCD) +
-    plot_layout(widths = c(3, 2)) +
+    plot_layout(widths = c(5, 4)) +
     plot_annotation(tag_levels = "A")
   fig_6
   
   ggsave("data/cache/figs/fig_6.pdf", fig_6,
-         width = 11, height = 12)
+         width = 10, height = 12)
 }

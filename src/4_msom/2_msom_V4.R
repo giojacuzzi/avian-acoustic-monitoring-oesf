@@ -123,7 +123,9 @@ message("Total hours of acoustic data: ", sum(!is.na(detection_predictor_data$yd
 
 message("Total number of putative detections across all species: ", sum(y > 0, na.rm = TRUE))
 message("Total number of putative detections per species:")
-sort(apply(y, 4, function(x) sum(x > 0, na.rm = TRUE)), decreasing = TRUE) %>% print()
+apply(y, 4, function(x) sum(x > 0, na.rm = TRUE)) %>%
+  .[order(names(.))] %>%
+  print()
 
 occ_counts = apply(y, c(3, 4), function(mat) {
   site_max = apply(mat, 1, function(x) {
@@ -199,6 +201,19 @@ n_detections = apply(y, 4, function(x) sum(x > 1, na.rm = TRUE))
   sum(rowSums(mat > 0, na.rm = TRUE) > 0)
 }))
 n_detected_sites = colSums(n_detected_sites_per_year)
+
+# For each species, find number of unique sites with at least one detection across all surveys/seasons
+species_sites = apply(y, 4, function(sp_mat) {
+  site_detected = apply(sp_mat, 1, function(site_vals) any(site_vals >= 1, na.rm = TRUE))
+  sum(site_detected)
+})
+species_sites_df = data.frame(
+  species = names(species_sites),
+  n_sites = as.integer(species_sites)
+) %>% arrange(desc(n_sites))
+print(species_sites_df %>% arrange(species))
+
+stop("DEBUGGY")
 
 # TODO: Exclude extremely rare species?
 species_to_include = species[n_detected_sites > 2] # species[n_detected_sites > round(0.05 * length(sites))]
