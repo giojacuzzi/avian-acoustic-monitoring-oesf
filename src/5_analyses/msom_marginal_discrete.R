@@ -1,7 +1,11 @@
+################################################################################
+# Expected richness of conservation priority species across developmental stages
+# Generates figures: 6A, 6B, 6C
+#
 # INPUT:
-path_msom = "data/cache/models/FINAL_msom_jags_nofp_all.rds" # "data/cache/models/msom_nofp_all_2026-02-12_19:37:00.rds"
+path_msom = "data/cache/models/msom_jags_nofp_all.rds"
 path_trait_data = "data/cache/2_traits/1_agg_traits/trait_data.csv"
-##########################################################################################################
+################################################################################
 
 source("src/global.R")
 
@@ -30,7 +34,6 @@ n_iter    = dim(z)[1]
 n_sites   = dim(z)[2]
 n_seasons = dim(z)[3]
 n_species = dim(z)[4]
-
 
 compute_scenario_occupancy = function(species_to_plot, model_data) {
   
@@ -134,7 +137,6 @@ compute_scenario_occupancy = function(species_to_plot, model_data) {
 }
 
 focal_species = sort(intersect(species, c(
-  # TODO: https://www.allaboutbirds.org/news/state-of-the-birds-2014-common-birds-in-steep-decline-list/
   "vaux's swift", "marbled murrelet", "rufous hummingbird", "northern goshawk", "common nighthawk", "evening grosbeak", "golden-crowned kinglet", "olive-sided flycatcher", "pine siskin", "pileated woodpecker", "willow flycatcher"
 )))
 old_associates = sort(intersect(species, c(
@@ -191,14 +193,7 @@ fig_early_associates = ggplot(compute_scenario_occupancy(early_associates, model
   scale_fill_manual(values = colors_stats, guide = "none") +
   labs(subtitle = "Early-seral associates",x = NULL, y = NULL); print(fig_early_associates)
 
-fig_convalue_richness = fig_conpri / fig_early_associates / fig_old_associates
-fig_convalue_richness
-
-ggsave("data/cache/figs/fig_convalue_richness.pdf", fig_convalue_richness,
-       width = 3, height = 8)
-
-
-fig_6BCD = (
+fig_6ABC = (
   fig_conpri +
     theme(
       axis.text.x = element_blank(),
@@ -216,17 +211,17 @@ fig_6BCD = (
       axis.text.x = element_text(angle = 45, hjust = 1)
     )
 )
-fig_6BCD
+print(fig_6ABC)
+ggsave("data/cache/figures/fig_6ABC.pdf", fig_6ABC, width = 3, height = 8)
 
 # NOTE: Run msom_marginal_gradient to form combination plot
-if (FALSE) {
-  source("src/msom_marginal_gradient.R")
+if (TRUE) {
+  source("src/5_analyses/msom_marginal_gradient.R")
   
-  fig_6 = (fig_convalue_gradient + fig_6BCD) +
+  fig_6 = (fig_6ABC | fig_6D) +
     plot_layout(widths = c(5, 4)) +
     plot_annotation(tag_levels = "A")
   fig_6
   
-  ggsave("data/cache/figs/fig_6.pdf", fig_6,
-         width = 10, height = 12)
+  ggsave("data/cache/figures/fig_6.pdf", fig_6, width = 10, height = 12)
 }

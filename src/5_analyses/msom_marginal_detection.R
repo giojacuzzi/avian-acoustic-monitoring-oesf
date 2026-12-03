@@ -1,7 +1,11 @@
+################################################################################
+# Species-specific detection parameter estimates and marginal responses
+# Generates figures: S4
+#
 # INPUT:
-path_msom = "data/cache/models/FINAL_msom_jags_nofp_all.rds" # "data/cache/models/msom_nofp_all_2026-02-12_19:37:00.rds"
+path_msom = "data/cache/models/msom_jags_nofp_all.rds"
 path_trait_data = "data/cache/2_traits/1_agg_traits/trait_data.csv"
-##########################################################################################################
+################################################################################
 
 source("src/global.R")
 
@@ -42,9 +46,6 @@ mu_v = msom_summary %>%
     g = as.integer(str_match(param, "mu\\.v\\[(\\d+),(\\d+)\\]")[,3])
   ) %>%
   left_join(match_s, by = c("s" = "stage_idx"))
-ggplot(mu_v, aes(x = mean, y = param, color = stratum_4)) +
-  geom_vline(xintercept = 0) + geom_point(position = position_dodge(width = 0.5), size = 2) +
-  geom_errorbarh(aes(xmin = `2.5%`, xmax = `97.5%`), width = 0.1, position = position_dodge(width = 0.5))
 
 v = msom_summary %>%
   filter(str_starts(param, "v")) %>%
@@ -80,37 +81,35 @@ param_beta_point_data
 # Marginal detection probability vs. yday (quadratic)
 # ============================================================
 
-library(tidyverse)
-
 # ---- 1. Recover yday scaling parameters ------------------
-yday_mat      <- param_beta_point_data$data[[3]]
-yday_mean_raw <- attr(yday_mat, "scaled:center")  # 159.2048
-yday_sd_raw   <- attr(yday_mat, "scaled:scale")   # 30.22745
-yday_std_vals <- yday_mat[is.finite(yday_mat)]
+yday_mat      = param_beta_point_data$data[[3]]
+yday_mean_raw = attr(yday_mat, "scaled:center")  # 159.2048
+yday_sd_raw   = attr(yday_mat, "scaled:scale")   # 30.22745
+yday_std_vals = yday_mat[is.finite(yday_mat)]
 
 # ---- 2. Pull posterior samples ---------------------------
-beta3_sims    <- msom$sims.list$beta_point3     # [n_iter, n_species]
-beta3_sq_sims <- msom$sims.list$beta_point3_sq  # [n_iter, n_species]
-v_sims        <- msom$sims.list$v               # [n_iter, n_stages, n_species]
+beta3_sims    = msom$sims.list$beta_point3     # [n_iter, n_species]
+beta3_sq_sims = msom$sims.list$beta_point3_sq  # [n_iter, n_species]
+v_sims        = msom$sims.list$v               # [n_iter, n_stages, n_species]
 
 # Marginal intercept: average v over stages (equal weight)
-v_marg_sims <- apply(v_sims, c(1, 3), mean)    # [n_iter, n_species]
+v_marg_sims = apply(v_sims, c(1, 3), mean)    # [n_iter, n_species]
 
 # ---- 3. Prediction grid ----------------------------------
-n_grid       <- 200
-yday_std_seq <- seq(min(yday_std_vals), max(yday_std_vals), length.out = n_grid)
-yday_raw_seq <- yday_std_seq * yday_sd_raw + yday_mean_raw
+n_grid       = 200
+yday_std_seq = seq(min(yday_std_vals), max(yday_std_vals), length.out = n_grid)
+yday_raw_seq = yday_std_seq * yday_sd_raw + yday_mean_raw
 
 # ---- 4. Posterior predictive summaries per species -------
-pred_df <- map_dfr(seq_len(n_species), function(i) {
+pred_df = map_dfr(seq_len(n_species), function(i) {
   
   # logit(p) posterior matrix: [n_iter x n_grid]
-  logit_p <-
+  logit_p =
     v_marg_sims[, i]    %o% rep(1, n_grid) +   # intercept
     beta3_sims[, i]     %o% yday_std_seq    +   # linear yday
     beta3_sq_sims[, i]  %o% yday_std_seq^2      # quadratic yday
   
-  p_mat <- plogis(logit_p)  # [n_iter x n_grid]
+  p_mat = plogis(logit_p)  # [n_iter x n_grid]
   
   tibble(
     species_idx = i,
@@ -174,19 +173,19 @@ ggplot(pred_df, aes(x = yday)) +
   )
 
 # ---- Build mu_curve -----------------------------------------
-mu_v_sims        <- msom$sims.list$mu.v              # [n_iter, n_stages, 1]
-mu_beta3_sims    <- msom$sims.list$mu.beta_point3     # [n_iter]
-mu_beta3_sq_sims <- msom$sims.list$mu.beta_point3_sq  # [n_iter]
+mu_v_sims        = msom$sims.list$mu.v              # [n_iter, n_stages, 1]
+mu_beta3_sims    = msom$sims.list$mu.beta_point3     # [n_iter]
+mu_beta3_sq_sims = msom$sims.list$mu.beta_point3_sq  # [n_iter]
 
-mu_v_marg <- apply(mu_v_sims[, , 1], 1, mean)        # [n_iter]
+mu_v_marg = apply(mu_v_sims[, , 1], 1, mean)        # [n_iter]
 
-logit_p_mu <- outer(mu_v_marg, rep(1, n_grid)) +
+logit_p_mu = outer(mu_v_marg, rep(1, n_grid)) +
   outer(mu_beta3_sims, yday_std_seq) +
   outer(mu_beta3_sq_sims, yday_std_seq^2)
 
-p_mat_mu <- plogis(logit_p_mu)
+p_mat_mu = plogis(logit_p_mu)
 
-mu_curve <- tibble(
+mu_curve = tibble(
   yday   = yday_raw_seq,
   p_mean = colMeans(p_mat_mu),
   p_lo   = apply(p_mat_mu, 2, quantile, 0.025),
@@ -217,3 +216,4 @@ mu_curve <- tibble(
     y        = "Marginal detection probability"
   ) +
   theme(panel.grid.minor = element_blank()); print(fig_S3B)
+

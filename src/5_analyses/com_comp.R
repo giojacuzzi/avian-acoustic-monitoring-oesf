@@ -1,15 +1,16 @@
-##############################################################################
+################################################################################
 # Community composition analyses, propagating posterior uncertainty
+# Generates figure: 3
 #
 # CONFIG:
 binary_not_psi = FALSE # Summarize latent occurrence states across years as binary (max) or probabilities (psi)
-thin = 0 # Number of iterations to thin from the z posterior to speed up computation (0 or more)
-nperm = 0 # TODO: 999 (for p value) or 0 permutations
+thin  = 0 # Number of iterations to thin from the z posterior to speed up computation (0 or more)
+nperm = 0 # Permutation for frequentist test comparisons (e.g. 999 for p value calculation)
 # INPUT:
-path_msom                                = "data/cache/models/FINAL_msom_jags_nofp_all.rds"
+path_msom                                = "data/cache/models/msom_jags_nofp_all.rds"
 path_trait_data                          = "data/cache/2_traits/1_agg_traits/trait_data.csv"
-path_occurrence_predictor_plot_data      = "data/cache/4_msom/1_assemble_msom_data/V3_occurrence_predictor_plot_data.rds"
-path_occurrence_predictor_homerange_data = "data/cache/4_msom/1_assemble_msom_data/V3_occurrence_predictor_homerange_data.rds"
+path_occurrence_predictor_plot_data      = "data/cache/4_msom/1_assemble_msom_data/occurrence_predictor_plot_data.rds"
+path_occurrence_predictor_homerange_data = "data/cache/4_msom/1_assemble_msom_data/occurrence_predictor_homerange_data.rds"
 path_y                                   = "data/cache/4_msom/1_assemble_msom_data/y.rds"
 ##################################################################################################
 
@@ -93,12 +94,6 @@ if (binary_not_psi) {
 }
 str(z)
 
-# TODO:
-# Q: "Was the species present at the site more often than not?"
-# Alternative -- use a threshold (z_t = ifelse(z > 0.5, 1, 0)), which is compatible with downstream betapart analyses
-
-# stop("READY")
-
 # PCoA and NMDS visualization ----------------------------------------------------------------
 
 # For visualization only, compute dissimilary matricies for each posterior iteration, then take
@@ -158,13 +153,12 @@ print(fig_pcoa_sites)
              label = paste0("Stress = ", round(nmds_stress, 2)),
              hjust = 1.05, vjust = -0.5,
              size = 3.5, fontface = "italic")
+  fig_3B = fig_nmds_color
 }
-print(fig_nmds_color)
+print(fig_3B)
 
-stop("HERE")
-
-ggsave("data/cache/figs/fig_nmds.pdf", fig_nmds_color, width = 6, height = 6)
-ggsave("data/cache/figs/fig_nmds_legend.pdf", fig_nmds_color + theme(legend.position = "right"), width = 6, height = 6)
+ggsave("data/cache/figures/fig_3B.pdf", fig_3B, width = 6, height = 6)
+ggsave("data/cache/figures/fig_3B_legend.pdf", fig_3B + theme(legend.position = "right"), width = 6, height = 6)
 
 # Q1: Does assemblage composition vary among stages? ---------------------------------------------------
 
@@ -315,10 +309,10 @@ print(pairwise_permanova, digits = 2)
 print(pairwise_dissim_contrasts, digits = 2)
 
 # Frequentist dispersion (multivariate homogeneity of group dispersions)
-{
+if (nperm > 0) {
   dispersion_post = matrix(NA, nrow = n_iter, ncol = nlevels(stages))
   colnames(dispersion_post) = levels(stages)
-  dispersion_p <- numeric(n_iter)
+  dispersion_p = numeric(n_iter)
   
   pb = progress_bar$new(format = progress_bar_format, total = n_iter, clear = FALSE)
   for (i in seq_len(n_iter)) {
@@ -350,16 +344,16 @@ print(pairwise_dissim_contrasts, digits = 2)
       P_direction  = mean(diff > 0)
     )
   })) %>% remove_rownames()
+  
+  print(dispersion_df, digits = 3)
+  data.frame(P_pval_lt_0.05 = mean(dispersion_p < 0.05), pval_mean = mean(dispersion_p), bci_2.5 = quantile(dispersion_p, 0.025, names = FALSE), bci_97.5 = quantile(dispersion_p, 0.975, names = FALSE)) %>% print(digits = 2)
+  print(pairwise_disp_contrasts, digits = 3)
 }
-print(dispersion_df, digits = 3)
-data.frame(P_pval_lt_0.05 = mean(dispersion_p < 0.05), pval_mean = mean(dispersion_p), bci_2.5 = quantile(dispersion_p, 0.025, names = FALSE), bci_97.5 = quantile(dispersion_p, 0.975, names = FALSE)) %>% print(digits = 2)
-print(pairwise_disp_contrasts, digits = 3)
 
 # Q2: Is variation in composition shaped by turnover or nestedness? ------------------------------------
 
 # Global turnover vs nestedness decomposition
 # NOTE: The betapart abundance framework does not directly calculate nestedness -- using psi here instead reflects expected richness differences!
-# CONSIDER: 
 {
   beta_multi_post = matrix(NA, nrow = n_iter, ncol = 3)
 
@@ -522,7 +516,7 @@ for (i in seq_len(n_species)) {
     bci_2.5  = apply(post_tmean_rich, 2, quantile, probs = 0.025),
     bci_97.5 = apply(post_tmean_rich, 2, quantile, probs = 0.975)
   )
-  fig_richness = ggplot(post_site_stats, aes(x = stage, y = median, color = stage, fill = stage)) +
+  fig_3A = ggplot(post_site_stats, aes(x = stage, y = median, color = stage, fill = stage)) +
     geom_boxplot(outlier.shape = NA) + geom_jitter(width = 0.25, alpha = 0.35) +
     scale_fill_manual(values = alpha(colors_stats, 0.2), name = "Managment stage") +
     scale_color_manual(values = colors_stats, name = "Managment stage") +
@@ -532,9 +526,9 @@ for (i in seq_len(n_species)) {
       axis.text.x = element_text(angle = 45, hjust = 1)
     )
   
-  ggsave("data/cache/figs/fig_richness.pdf", fig_richness, width = 5, height = 6)
+  ggsave("data/cache/figures/fig_3A.pdf", fig_3A, width = 5, height = 6)
 }
-print(fig_richness)
+print(fig_3A)
 
 # Bayesian posterior pairwise_richness_contrasts: Posterior probability that richness is greater in
 # one stage than another
@@ -574,7 +568,7 @@ print(pairwise_richness_contrasts, digits = 2)
 
 # Additional post-hoc questions ---------------------------------------------------
 
-summarise_cor <- function(x, name) {
+summarise_cor = function(x, name) {
   data.frame(
     stage    = name,
     P_pos    = mean(x > 0),
@@ -588,33 +582,33 @@ summarise_cor <- function(x, name) {
 {
   iter_sample = 1:n_iter
   
-  age <- occurrence_predictor_plot_data$age_mean
+  age = occurrence_predictor_plot_data$age_mean
   
-  age_diss_cor <- matrix(NA, nrow = length(iter_sample), ncol = length(stage_levels),
+  age_diss_cor = matrix(NA, nrow = length(iter_sample), ncol = length(stage_levels),
                          dimnames = list(NULL, stage_levels))
   
   pb = progress_bar$new(format = progress_bar_format, total = n_iter, clear = FALSE)
   for (i in seq_along(iter_sample)) {
-    k    <- iter_sample[i]
-    diss <- as.matrix(vegdist(z[k, , ], method = "bray", binary = binary_not_psi))
+    k    = iter_sample[i]
+    diss = as.matrix(vegdist(z[k, , ], method = "bray", binary = binary_not_psi))
     
     for (s in stage_levels) {
-      idx_s    <- which(stages == s & !is.na(age))
-      age_s    <- age[idx_s]
-      age_diff <- as.vector(dist(age_s))
-      diss_s   <- diss[idx_s, idx_s]
-      diss_vec <- diss_s[lower.tri(diss_s)]
+      idx_s    = which(stages == s & !is.na(age))
+      age_s    = age[idx_s]
+      age_diff = as.vector(dist(age_s))
+      diss_s   = diss[idx_s, idx_s]
+      diss_vec = diss_s[lower.tri(diss_s)]
       
-      age_diss_cor[i, s] <- cor(age_diff, diss_vec, method = "spearman")
+      age_diss_cor[i, s] = cor(age_diff, diss_vec, method = "spearman")
     }
     pb$tick()
   }
   
-  cor_results <- do.call(rbind, lapply(stage_levels, function(s) {
+  cor_results = do.call(rbind, lapply(stage_levels, function(s) {
     summarise_cor(age_diss_cor[, s], s)
   }))
   
-  rownames(cor_results) <- NULL
+  rownames(cor_results) = NULL
 }
 print(cor_results, digits = 3)
 
@@ -622,57 +616,54 @@ print(cor_results, digits = 3)
 {
   # Now calculate the posterior probability that Thinning is compositionally closer to Stem exclusion than to Mature, with no baseline correction needed since both comparisons are raw between-group dissimilarities on the same scale.
   # Indices for each stage
-  idx_thin <- which(stages == "Thinning")
-  idx_stem <- which(stages == "Stem exclusion")
-  idx_mat  <- which(stages == "Mature")
+  idx_thin = which(stages == "Thinning")
+  idx_stem = which(stages == "Stem exclusion")
+  idx_mat  = which(stages == "Mature")
   
   # Storage
-  thin_vs_stem <- numeric(length(iter_sample))
-  thin_vs_mat  <- numeric(length(iter_sample))
+  thin_vs_stem = numeric(length(iter_sample))
+  thin_vs_mat  = numeric(length(iter_sample))
   
   for (i in seq_along(iter_sample)) {
-    k    <- iter_sample[i]
-    diss <- as.matrix(vegdist(z[k, , ], method = "bray", binary = binary_not_psi))
+    k    = iter_sample[i]
+    diss = as.matrix(vegdist(z[k, , ], method = "bray", binary = binary_not_psi))
     
-    thin_vs_stem[i] <- mean(diss[idx_thin, idx_stem])
-    thin_vs_mat[i]  <- mean(diss[idx_thin, idx_mat])
+    thin_vs_stem[i] = mean(diss[idx_thin, idx_stem])
+    thin_vs_mat[i]  = mean(diss[idx_thin, idx_mat])
   }
   
   # Posterior probability that Thinning is closer to Mature than to Stem exclusion
   mean(thin_vs_mat < thin_vs_stem)
   
   # And the difference (positive = Thinning closer to Mature)
-  diff <- thin_vs_stem - thin_vs_mat
+  diff = thin_vs_stem - thin_vs_mat
   quantile(diff, c(0.025, 0.5, 0.975))
   mean(diff > 0)
-  
-  # A: We cannot confidently conclude that thinned is more similar to either stem exclusion or mature — they are compositionally roughly equidistant from thinned
-  
 }
 
 # Q: Does dissimilarity between thinned and mature decrease with thinned stand age?
 {
-  age <- occurrence_predictor_plot_data$age_mean
+  age = occurrence_predictor_plot_data$age_mean
   
-  idx_thin <- which(stages == "Thinning")
-  idx_mat  <- which(stages == "Mature")
+  idx_thin = which(stages == "Thinning")
+  idx_mat  = which(stages == "Mature")
   
-  age_thin <- age[idx_thin]  # one age per thinned site
+  age_thin = age[idx_thin]  # one age per thinned site
   
   # Storage
-  slope     <- numeric(length(iter_sample))
-  intercept <- numeric(length(iter_sample))
+  slope     = numeric(length(iter_sample))
+  intercept = numeric(length(iter_sample))
   
   for (i in seq_along(iter_sample)) {
-    k    <- iter_sample[i]
-    diss <- as.matrix(vegdist(z[k, , ], method = "bray", binary = binary_not_psi))
+    k    = iter_sample[i]
+    diss = as.matrix(vegdist(z[k, , ], method = "bray", binary = binary_not_psi))
     
     # Mean dissimilarity from each thinned site to all mature sites
-    mean_diss_to_mature <- rowMeans(diss[idx_thin, idx_mat])
+    mean_diss_to_mature = rowMeans(diss[idx_thin, idx_mat])
     
-    fit          <- lm(mean_diss_to_mature ~ age_thin)
-    intercept[i] <- coef(fit)[1]
-    slope[i]     <- coef(fit)[2]
+    fit          = lm(mean_diss_to_mature ~ age_thin)
+    intercept[i] = coef(fit)[1]
+    slope[i]     = coef(fit)[2]
   }
   
   cat("P(slope < 0):", mean(slope < 0), "\n")
@@ -689,7 +680,7 @@ print(cor_results, digits = 3)
   unique(homerange_data$buffer_radius_m)
 
   # Stage to homerange column mapping
-  stage_to_pcnt <- c(
+  stage_to_pcnt = c(
     "Stand initiation" = "pcnt_standinit",
     "Stem exclusion"   = "pcnt_compex",
     "Thinning"         = "pcnt_thin",
@@ -701,32 +692,32 @@ print(cor_results, digits = 3)
   
   # Storage: one correlation per stage per iteration
   # For each stage s: correlate pcnt_s at non-s sites vs mean dissimilarity to s
-  hr_cor <- matrix(NA, nrow = length(iter_sample), ncol = length(stage_levels),
+  hr_cor = matrix(NA, nrow = length(iter_sample), ncol = length(stage_levels),
                    dimnames = list(NULL, stage_levels))
   
   for (i in seq_along(iter_sample)) {
-    k    <- iter_sample[i]
-    diss <- as.matrix(vegdist(z[k, , ], method = "bray", binary = binary_not_psi))
+    k    = iter_sample[i]
+    diss = as.matrix(vegdist(z[k, , ], method = "bray", binary = binary_not_psi))
     
     for (s in stage_levels) {
-      idx_s     <- which(stages == s)   # sites IN stage s (used as reference)
-      idx_not_s <- which(stages != s)   # focal sites NOT in stage s
+      idx_s     = which(stages == s)   # sites IN stage s (used as reference)
+      idx_not_s = which(stages != s)   # focal sites NOT in stage s
       
       # Mean dissimilarity from each non-s site to all sites in stage s
-      mean_diss_to_s <- rowMeans(diss[idx_not_s, idx_s])
+      mean_diss_to_s = rowMeans(diss[idx_not_s, idx_s])
       
       # Proportion of stage s in home range for focal sites
-      pcnt_s <- homerange_data[[stage_to_pcnt[s]]][idx_not_s]
+      pcnt_s = homerange_data[[stage_to_pcnt[s]]][idx_not_s]
       
-      keep <- !is.na(pcnt_s)
-      hr_cor[i, s] <- cor(pcnt_s[keep], mean_diss_to_s[keep], method = "spearman")
+      keep = !is.na(pcnt_s)
+      hr_cor[i, s] = cor(pcnt_s[keep], mean_diss_to_s[keep], method = "spearman")
     }
   }
   
   # Summarise
   # p_neg = posterior probability that more of stage s nearby -> more similar to stage s
-  hr_cor_results <- do.call(rbind, lapply(stage_levels, function(s) {
-    x <- hr_cor[, s]
+  hr_cor_results = do.call(rbind, lapply(stage_levels, function(s) {
+    x = hr_cor[, s]
     data.frame(
       stage    = s,
       P_neg    = mean(x < 0),
@@ -736,10 +727,8 @@ print(cor_results, digits = 3)
     )
   }))
   
-  rownames(hr_cor_results) <- NULL
+  rownames(hr_cor_results) = NULL
   print(hr_cor_results, digits = 3)
-  # Answer:
-  # 
 }
 
 # Q: Do mature substages (late-successional, old-growth) host different assemblages?
@@ -799,30 +788,24 @@ print(pairwise_richness_contrasts, digits = 2)
 print(between_bp_df, digits = 2)
 print(betapart_between)
 print(pairwise_dissim_contrasts, digits = 2)
-print(pairwise_disp_contrasts, digits = 2)
 
+# Figure 3C
 {
-  library(ggplot2)
-  library(patchwork)
-  library(dplyr)
-  library(tidyr)
+  stage_order = c("Stand initiation", "Stem exclusion", "Thinning", "Mature")
+  x_stages    = stage_order[1:3]
+  y_stages    = stage_order[2:4]
   
-  # ── Wrangle (leave between_bp_df untouched) ───────────────────────────────────
-  stage_order <- c("Stand initiation", "Stem exclusion", "Thinning", "Mature")
-  x_stages    <- stage_order[1:3]
-  y_stages    <- stage_order[2:4]
-  
-  plot_df <- between_bp_df %>%
+  plot_df = between_bp_df %>%
     mutate(
       stage_a = factor(sub(".* vs ", "", group), levels = stage_order),
       stage_b = factor(sub(" vs .*", "", group), levels = stage_order)
     )
   
-  sor_vals <- plot_df %>%
+  sor_vals = plot_df %>%
     filter(component == "beta.bray") %>%
     select(stage_a, stage_b, sor_mean = mean)
   
-  plot_df <- plot_df %>%
+  plot_df = plot_df %>%
     left_join(sor_vals, by = c("stage_a", "stage_b")) %>%
     mutate(
       fill_val = case_when(
@@ -831,26 +814,22 @@ print(pairwise_disp_contrasts, digits = 2)
       )
     )
   
-  # ── Panel labels and colour palettes ─────────────────────────────────────────
-  panel_meta <- list(
-    beta.bray = list(title = "Total diversity (β BC)", diverging = FALSE, show_legend = TRUE,
+  panel_meta = list(
+    beta.bray = list(title = "Total diversity (BC)", diverging = FALSE, show_legend = TRUE,
                     show_y = TRUE,
                     low = "white",
-                    high = "#B07AE5" #"#C49FE8" #"#e66101" #"mediumpurple"
+                    high = "#B07AE5"
     ),
-    beta.bray.bal = list(title = "Turnover (β bal)",        diverging = TRUE,  show_legend = TRUE,
-                    show_y = FALSE),
-    beta.bray.gra = list(title = "Nestedness (β gra)",      diverging = TRUE,  show_legend = TRUE,
-                    show_y = FALSE)
+    beta.bray.bal = list(title = "Turnover (bal)",   diverging = TRUE, show_legend = TRUE, show_y = FALSE),
+    beta.bray.gra = list(title = "Nestedness (gra)", diverging = TRUE, show_legend = TRUE, show_y = FALSE)
   )
   
-  # ── Helper: build one panel ───────────────────────────────────────────────────
-  make_panel <- function(component_name, df, meta) {
+  make_panel = function(component_name, df, meta) {
     
-    d <- filter(df, component == component_name) %>%
+    d = filter(df, component == component_name) %>%
       select(stage_a, stage_b, mean, fill_val)
     
-    full_grid <- expand.grid(
+    full_grid = expand.grid(
       stage_a = factor(y_stages, levels = stage_order),
       stage_b = factor(x_stages, levels = stage_order),
       stringsAsFactors = FALSE
@@ -862,7 +841,7 @@ print(pairwise_disp_contrasts, digits = 2)
       left_join(d, by = c("stage_a", "stage_b")) %>%
       mutate(is_empty = is.na(mean))
     
-    p <- ggplot(full_grid, aes(x = stage_b, y = stage_a, fill = fill_val)) +
+    p = ggplot(full_grid, aes(x = stage_b, y = stage_a, fill = fill_val)) +
       geom_tile(
         data  = filter(full_grid, !is_empty),
         color = "white", linewidth = 0.75
@@ -882,16 +861,13 @@ print(pairwise_disp_contrasts, digits = 2)
       labs(title = meta$title, x = NULL, y = NULL) +
       theme_minimal(base_size = 11) +
       theme(
-        plot.title            = element_text(face = "plain", size = 11, hjust = 0.5,
-                                             margin = margin(b = 6)),
+        plot.title            = element_text(face = "plain", size = 11, hjust = 0.5, margin = margin(b = 6)),
         axis.text.x           = element_text(angle = 35, hjust = 1, size = 9),
         axis.text.y           = if (TRUE) element_text(size = 9) else element_blank(),
         panel.grid            = element_blank(),
         legend.position       = "bottom",
         legend.key.width      = unit(1, "cm"),
         legend.key.height     = unit(0.35, "cm"),
-        # legend.key.width  = unit(0.35, "cm"),   # narrow
-        # legend.key.height = unit(1.5,  "cm"),   # tall
         legend.title.position = "top",
         legend.title          = element_text(size = 9, hjust = 0.5),
         legend.text           = element_text(size = 8),
@@ -899,59 +875,39 @@ print(pairwise_disp_contrasts, digits = 2)
       )
     
     if (meta$diverging) {
-      p <- p + scale_fill_gradient2(
-        low      = "#3AABF7",  #"#6DBAF7", #"#9BC8F5",  # "#0571b0", # "#018571",  # "#2166ac",
-        mid      = "#B07AE5",  #"#C49FE8",  #"#f7f7f7",  # "white",
-        high     = "#F54040",  # "#F57575",  #"#F5A0A0",  # "#e66101",  # "#a6611a",  # "#b2182b",
+      p = p + scale_fill_gradient2(
+        low      = "#3AABF7",
+        mid      = "#B07AE5",
+        high     = "#F54040",
         midpoint = 0.5,
-        name     = "Percent of βsor",
+        name     = "Percent of sor",
         limits   = c(0, 1),
         breaks   = c(0, 0.25, 0.50, 0.75, 1.00),
         labels   = c("0%", "25%", "50%", "75%", "100%"),
         na.value = "white"
       )
     } else {
-      p <- p + scale_fill_gradient(
+      p = p + scale_fill_gradient(
         low      = meta$low,
         high     = meta$high,
-        name     = "Mean βsor",
+        name     = "Mean sor",
         limits   = c(0, 0.24),
         breaks   = c(0, 0.06, 0.12, 0.18, 0.24),
-        # labels   = c("0.00", "0.05", "0.10", "0.15"),
         na.value = "grey85"
       )
     }
-    
     p
   }
+
+  p_bray = make_panel("beta.bray", plot_df, panel_meta[["beta.bray"]])
+  p_bal = make_panel("beta.bray.bal", plot_df, panel_meta[["beta.bray.bal"]])
+  p_gra = make_panel("beta.bray.gra", plot_df, panel_meta[["beta.bray.gra"]])
   
-  # ── Build panels ──────────────────────────────────────────────────────────────
-  p_bray <- make_panel("beta.bray", plot_df, panel_meta[["beta.bray"]])
-  p_bal <- make_panel("beta.bray.bal", plot_df, panel_meta[["beta.bray.bal"]])
-  p_gra <- make_panel("beta.bray.gra", plot_df, panel_meta[["beta.bray.gra"]])
+  fig_3C = (p_bray / p_bal / p_gra) + plot_layout(guides = "collect")
+  print(fig_3C)
   
-  # ── Combine with patchwork ────────────────────────────────────────────────────
-  fig_beta_dcomp <- (p_bray / p_bal / p_gra) +
-    plot_layout(guides = "collect")
-  # +
-  #   plot_annotation(
-  #     theme = theme(
-  #       plot.title            = element_text(face = "plain", size = 13, hjust = 0.5),
-  #       plot.subtitle         = element_text(size = 10, hjust = 0.5, color = "grey40"),
-  #       legend.position       = "right",
-  #       legend.title.position = "top",
-  #       legend.title          = element_text(size = 9, hjust = 0.5),
-  #       legend.text           = element_text(size = 8)
-  #       ,
-  #       legend.key.width      = unit(1, "cm"),
-  #       legend.key.height     = unit(0.35, "cm")
-  #       # legend.key.width  = unit(0.35, "cm"),   # narrow
-  #       # legend.key.height = unit(1.5,  "cm")   # tall
-  #     )
-  #   )
-  print(fig_beta_dcomp)
-  
-  # ── Save ──────────────────────────────────────────────────────────────────────
-  ggsave("data/cache/figs/fig_3C.pdf", fig_beta_dcomp,
-         width = 6, height = 8, device = cairo_pdf)
+  ggsave("data/cache/figures/fig_3C.pdf", fig_3C, width = 6, height = 8)
 }
+
+fig_3 = fig_3A + fig_3B + fig_3C
+print(fig_3)

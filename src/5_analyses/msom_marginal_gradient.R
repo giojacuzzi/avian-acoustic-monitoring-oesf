@@ -1,7 +1,11 @@
+################################################################################
+# Expected habitat use by conservation priority species across developmental stages
+# Generates figure: 6D
+#
 # INPUT:
-path_msom = "data/cache/models/FINAL_msom_jags_nofp_all.rds" # "data/cache/models/msom_nofp_all_2026-02-12_19:37:00.rds"
+path_msom = "data/cache/models/msom_jags_nofp_all.rds"
 path_trait_data = "data/cache/2_traits/1_agg_traits/trait_data.csv"
-##########################################################################################################
+################################################################################
 
 source("src/global.R")
 
@@ -664,13 +668,9 @@ plot_gradient_concat_facet = function(pred_df) {
 }
 
 # ===============================================================================
-stop("READY")
 
 # Single species
 result = predict_gradient_concat("olive-sided flycatcher", n_grid = 101)
-plot_gradient_concat(result)
-
-result = predict_gradient_concat("pileated woodpecker", n_grid = 101)
 plot_gradient_concat(result)
 
 for (sp in species) {
@@ -680,13 +680,7 @@ for (sp in species) {
 
 # Multiple species — vertically faceted, ordered by peak stage
 multi_pred = predict_gradient_concat_multi(intersect(conpri_species, species), n_grid = 101)
-fig_convalue_gradient = plot_gradient_concat_facet(multi_pred)
-fig_convalue_gradient
+fig_6D = plot_gradient_concat_facet(multi_pred)
+print(fig_6D)
 
-ggsave("data/cache/figs/fig_convalue_gradient.pdf", fig_convalue_gradient,
-       width = 5, height = 8)
-# FINDINGS:
-# - Standinit and mature promote the maximum probability of use across focal species, while compex does not enhance probability for any species.
-# - Mature may function as long-term marginal habitat for RuHm, PnSk, OlSiFly
-# - Thinned can substantially promote use for the OlSiFly
-# - GCK and EG show no preference for any stage
+ggsave("data/cache/figures/fig_6D.pdf", fig_6D, width = 5, height = 8)
