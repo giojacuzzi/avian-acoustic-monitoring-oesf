@@ -4,7 +4,7 @@
 
 This repository contains the reproducible methods and results presented in the research article:
 
-> Jacuzzi, G., Pekich, S., Olden, J.D. (in prep). Avian community responses to forest successional stage in a managed mosaic landscape.
+> Jacuzzi G., Minkova T.V., Kuehne L.M., Donato D.C., Converse S.J., Olden J.D. (in prep). Avian community responses to forest successional stage in a managed mosaic landscape.
 
 ## Prerequisites
 - Ensure [Git LFS](https://git-lfs.com/) is installed prior to cloning this repository
