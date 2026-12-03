@@ -1,3 +1,5 @@
+The `environment` directory contains GIS data used in the analyses, obtained from the sources below:
+
 | Resource                 | Description                                                  | Download                                                     |
 | ------------------------ | ------------------------------------------------------------ | ------------------------------------------------------------ |
 | Origin year              | https://data-wadnr.opendata.arcgis.com/maps/wadnr::rs-fris-combined-origin-year-1/about | https://fortress.wa.gov/dnr/adminsa/gisdata/datadownload/rs_fris_origin_year.zip |
