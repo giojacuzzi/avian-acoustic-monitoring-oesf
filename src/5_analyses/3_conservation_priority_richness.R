@@ -216,12 +216,12 @@ ggsave("data/cache/figures/fig_6ABC.pdf", fig_6ABC, width = 3, height = 8)
 
 # NOTE: Run msom_marginal_gradient to form combination plot
 if (TRUE) {
-  source("src/5_analyses/msom_marginal_gradient.R")
+  source("src/5_analyses/4_conservation_priority_use.R")
   
   fig_6 = (fig_6ABC | fig_6D) +
     plot_layout(widths = c(5, 4)) +
     plot_annotation(tag_levels = "A")
-  fig_6
+  print(fig_6)
   
   ggsave("data/cache/figures/fig_6.pdf", fig_6, width = 10, height = 12)
 }

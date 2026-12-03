@@ -1,5 +1,5 @@
 ################################################################################
-# Community composition analyses, propagating posterior uncertainty
+# Community diversity and composition analyses, propagating posterior uncertainty
 # Generates figure: 3
 #
 # CONFIG:
