@@ -1,5 +1,6 @@
-## 1_agg_traits.R #########################################################################################
+## 1_agg_traits.R ##############################################################
 # Aggregate species functional traits into a single dataframe. 
+# Generates figure: S2
 #
 ## OUTPUT:
 path_out = "data/cache/2_traits/1_agg_traits/trait_data.csv"
@@ -7,14 +8,13 @@ path_out = "data/cache/2_traits/1_agg_traits/trait_data.csv"
 ## INPUT:
 path_avonet      = "data/traits/AVONET Supplementary dataset 1.xlsx"
 path_eltontraits = "data/traits/EltonTraits 1.0/BirdFuncDat.csv"
-path_diets       = "data/traits/species_diets.csv"
 path_guilds      = "data/traits/species_guilds.csv"
 path_metadata    = "data/traits/species_metadata.csv"
-###########################################################################################################
+################################################################################
 
 source("src/global.R")
 
-# Combine species trait databases -------------------------------------------------------------------------
+# Combine species trait databases ----------------------------------------------
 
 # Note that the following subspecies traits are inferred from their superspecies in AVONET:
 # - American Goshawk "Astur atricapillus" (i.e Eurasian/Northern Goshawk "Accipiter gentilis")
@@ -131,16 +131,6 @@ trait_data = trait_data %>%
 # Phalan et al. 2018
 trait_data = trait_data %>% mutate(
   group_habitat = str_to_lower(association_phalan)
-)
-
-# TODO: WADNR species of concern
-trait_data = trait_data %>% mutate(
-  group_wadnr_concern = "TODO"
-)
-
-# TODO: Conservation status
-trait_data = trait_data %>% mutate(
-  group_status = str_to_lower(conservation_cornell)
 )
 
 # Predict home range size from traits ------------------------------------------------------------------
@@ -284,6 +274,9 @@ trait_data$group_size = cut(trait_data$home_range_radius_m,
                            labels = c("very small", "small", "medium", "large"))
 
 # Cache results ---------------------------------------------------------------------
+
+fig_S2 = p_mass
+ggsave("data/cache/figures/fig_S2.pdf", fig_S2, width = 10, height = 11)
 
 message("Trait data aggregation complete:")
 print(trait_data, n = Inf)

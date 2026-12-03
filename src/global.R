@@ -10,6 +10,7 @@ if (!exists("pkgs", envir = .GlobalEnv)) {
     # data manipulation
     "arrow",            # cache data compression
     "janitor",          # data cleaning
+    "readxl",           # excel data
     "tidyverse",        # general purpose
     "units",            # unit standardization
     # geospatial data
