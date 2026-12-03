@@ -1,0 +1,1 @@
+This directory will contain figures generated from the analysis scripts
