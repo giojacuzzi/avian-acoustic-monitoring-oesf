@@ -1,5 +1,3 @@
-# Multi-species false positive occupancy model, following the Miller et al. (2011) "multiple detection state model" design.
-
 model {
 
   ## Community-level (group) hyperpriors
@@ -8,7 +6,7 @@ model {
   
     # Occurrence
     mu.u[g]    ~ dnorm(0, 1/2.25^2)
-    sigma.u[g] ~ dt(0, 1/2.25^2, 1) T(0,) # TODO: consider half-normal, sigma ~ dnorm(0,1) T(0,)?
+    sigma.u[g] ~ dt(0, 1/2.25^2, 1) T(0,)
     tau.u[g]   <- 1 / pow(sigma.u[g], 2)
     
     # Covariate effects on occurrence
@@ -69,24 +67,6 @@ model {
     mu.beta_point3_sq[g] ~ dnorm(0, 1/2.25^2)
     sigma.beta_point3_sq[g] ~ dt(0, 1/2.25^2, 1) T(0,)
     tau.beta_point3_sq[g] <- 1 / pow(sigma.beta_point3_sq[g], 2)
-    
-    # False-positive unconfirmed detection (Royle and Link 2006, Miller et al. 2011)
-    mu.w[g]    ~ dnorm(-2.944, 1/1^2) # informative prior centered on logit(0.05) with scale 1
-    sigma.w[g] ~ dt(0, 1/2.25^2, 1) T(0,)
-    tau.w[g] <- 1 / pow(sigma.w[g], 2)
-    
-    # Confirmed true positive detection (Miller et al. 2011)
-    mu.b[g]    ~ dnorm(0, 1/2.25^2)
-    sigma.b[g] ~ dt(0, 1/2.25^2, 1) T(0,)
-    tau.b[g] <- 1 / pow(sigma.b[g], 2)
-    
-    # TODO: account for species with all manually verified detections
-    # Marbled murrelet: all detections manually verified
-    # w[31] fixed to near-zero (false positives impossible after manual verification)
-    # b[31] fixed to near-one (all verified detections are certain)
-    #w[31]       <- -10  # logit scale: ilogit(-10) ~= 0
-    #b_logit[31] <- 10   # logit scale: ilogit(10)  ~= 1
-    #b[31]       <- ilogit(b_logit[31])
   }
   
   ## Species-level priors
@@ -115,20 +95,6 @@ model {
     beta_point2[i] ~ dnorm(mu.beta_point2[group[i]],tau.beta_point2[group[i]])
     beta_point3[i] ~ dnorm(mu.beta_point3[group[i]],tau.beta_point3[group[i]])
     beta_point3_sq[i] ~ dnorm(mu.beta_point3_sq[group[i]],tau.beta_point3_sq[group[i]])
-    
-    # Unconfirmed false positive detection
-    w[i] ~ dnorm(mu.w[group[i]],tau.w[group[i]])
-    
-    # Confirmed true positive detection
-    b_logit[i] ~ dnorm(mu.b[group[i]], tau.b[group[i]])
-    b[i] <- ilogit(b_logit[i]) # probability scale
-  }
-  
-  ## Site-level priors
-  sigma.epsilon ~ dt(0, 1/2.25^2, 1) T(0,)
-  tau.epsilon   <- 1 / pow(sigma.epsilon, 2)
-  for (j in 1:J) {
-    epsilon[j] ~ dnorm(0, tau.epsilon) # Site-level random effect for false-positive detection
   }
   
   ##############################################################################
@@ -166,35 +132,18 @@ model {
                                  beta_point2[i]*x_beta_point2[j,k,t] +
                                  beta_point3[i]*x_beta_point3[j,k,t] +
                                  beta_point3_sq[i]*pow(x_beta_point3[j,k,t], 2)
-  
-          # p10 is false-positive detection probability given z = 0
-          logit(p10[j,k,t,i]) <- w[i] + epsilon[j]
           
-          # b is the certainty confirmation probability given z = 1 and the species was detected
-          # (not a function of covariates)
+          p[j,k,t,i] <- z[j,t,i] * p11[j,k,t,i]
           
-          # Nondetection
-          pi[j,k,t,i,1] <- z[j,t,i] * (1 - p11[j,k,t,i]) + (1 - z[j,t,i]) * (1 - p10[j,k,t,i])
-          # Uncertain detection
-          pi[j,k,t,i,2] <- z[j,t,i] * (1 - b[i]) * p11[j,k,t,i] + (1 - z[j,t,i]) * p10[j,k,t,i]
-          # Certain detection
-          pi[j,k,t,i,3] <- z[j,t,i] * b[i] * p11[j,k,t,i]
-
-          # Observed categorical outcome
-          y[j,k,t,i] ~ dcat(pi[j,k,t,i, ])
+          # Observed outcome
+          y[j,k,t,i] ~ dbern(p[j,k,t,i])
           
           # Simulated replicate for posterior predictive checks
-          y_sim[j,k,t,i] ~ dcat(pi[j,k,t,i, ])
+          y_sim[j,k,t,i] ~ dbern(p[j,k,t,i])
 
-          # Posterior predictive check (deviance)
-          p_obs_cat[j,k,t,i] <- equals(y[j,k,t,i],1) * pi[j,k,t,i,1] +
-                                equals(y[j,k,t,i],2) * pi[j,k,t,i,2] +
-                                equals(y[j,k,t,i],3) * pi[j,k,t,i,3]
-          p_sim_cat[j,k,t,i] <- equals(y_sim[j,k,t,i],1) * pi[j,k,t,i,1] +
-                                equals(y_sim[j,k,t,i],2) * pi[j,k,t,i,2] +
-                                equals(y_sim[j,k,t,i],3) * pi[j,k,t,i,3]
-          d_obs[j,k,t,i] <- log(p_obs_cat[j,k,t,i])
-          d_sim[j,k,t,i] <- log(p_sim_cat[j,k,t,i])
+          # Deviance (Broms et al. 2016)
+          d_obs[j,k,t,i] <- z[j,t,i] * (y[j,k,t,i] * log(p[j,k,t,i]) + (1 - y[j,k,t,i]) * log(1 - p[j,k,t,i]))
+          d_sim[j,k,t,i] <- z[j,t,i] * (y_sim[j,k,t,i] * log(p[j,k,t,i]) + (1 - y_sim[j,k,t,i]) * log(1 - p[j,k,t,i]))
 
         } # K surveys
   

@@ -1,8 +1,8 @@
-# global.R ###################################################################################################
+################################################################################
 # Global packages, data, and helper functions sourced by multiple scripts 
-##############################################################################################################
+################################################################################
 
-# Load required packages (automatically install any missing) -------------------------------------------------
+# Load required packages (automatically install any missing) -------------------
 
 if (!exists("pkgs", envir = .GlobalEnv)) {
   message("Loading required packages (automatically installing any missing)")
@@ -265,14 +265,3 @@ colors_map = c(
 colors_stats = c(
   "#F2B50B", "#1A9850", "#01427A", "#8B5A2B"
 )
-
-# stage_colors = c(
-#   "standinit"  = "#d8c18a",
-#   "compex"     = "#3c8273",
-#   "thin"       = "#b2675e",
-#   # "underdev"   = "#9b652b",
-#   "old"        = "#5C4033"
-#   # "water"      = "#6495ed",
-#   # "road_paved" = "gray50",
-#   # "other"      = "gray80"
-# )

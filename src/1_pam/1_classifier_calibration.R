@@ -1,4 +1,4 @@
-## 1c_classifier_calibration.R #########################################################################################
+################################################################################
 # Calculate species-specific probabilistic score thresholds using Platt scaling (Platt 2000, Wood and Kahl 2024).
 # 
 ## CONFIG:
@@ -11,10 +11,9 @@ tp_min_prob = 0.95                   # Desired minimum probability of a true pos
 #
 ## OUTPUT: calibration_results.csv
 out_cache_dir = "data/cache/1_pam/1_classifier_calibration"
-path_annotations_clean_cache         = paste0(out_cache_dir, "/NEW_annotations_clean.csv")
-path_calibration_results_raw_cache   = paste0(out_cache_dir, "/NEW_calibration_results_raw.csv")   # raw optimized calibration results for subsequent modeling
-path_calibration_results_clean_cache = paste0(out_cache_dir, "/NEW_calibration_results_clean.csv") # clean optimized calibration results for inspection and print
-# path_calibration_data_cache    = paste0(out_cache_dir, "/calibration_data.rds")    # raw calibration data and plots
+path_annotations_clean_cache         = paste0(out_cache_dir, "/annotations_clean.csv")
+path_calibration_results_raw_cache   = paste0(out_cache_dir, "/calibration_results_raw.csv")   # raw optimized calibration results for subsequent modeling
+path_calibration_results_clean_cache = paste0(out_cache_dir, "/calibration_results_clean.csv") # clean optimized calibration results for inspection and print
 #
 ## INPUT:
 path_site_key_long = "data/sites/site_key_long.csv"
@@ -38,9 +37,9 @@ path_wadnr_predictions_raw = "/Users/giojacuzzi/Library/CloudStorage/GoogleDrive
 # Bombycilla cedrorum_Cedar Waxwing	Cedar Waxwing-0.9761422611646536_SMA00346_20200725_145917.wav	"Bombycilla cedrorum_Cedar Waxwing, not_focal, Ixoreus naevius_Varied Thrush"
 # Bombycilla cedrorum_Cedar Waxwing	Cedar Waxwing-0.101301789380809_SMA00370_20200716_060341.wav	not_focal, unknown
 # ...                               ...                                                           ...
-path_jo_annotations_raw    = "/Users/giojacuzzi/Library/CloudStorage/GoogleDrive-giojacuzzi@gmail.com/My Drive/Research/Projects/C4 - OESF avian communities/data/calibration/annotations/Jacuzzi_Olden_2025/test_data_annotations.csv"
-path_wadnr_annotations_raw = "/Users/giojacuzzi/Library/CloudStorage/GoogleDrive-giojacuzzi@gmail.com/My Drive/Research/Projects/C4 - OESF avian communities/data/calibration/annotations/WADNR"
-#######################################################################################################################
+path_jo_annotations_raw    = "data/calibration/annotations/Jacuzzi_Olden_2025/test_data_annotations.csv"
+path_wadnr_annotations_raw = "data/calibration/annotations/WADNR"
+################################################################################
 
 source("src/global.R")
 
@@ -659,15 +658,9 @@ calibration_results = calibration_results %>%
     method    = if_else(common_name %in% manual_classes, "manual", method)
   )
 
-# TODO: The following classes require exhaustive manual validation
-# great horned owl
-
 # Format calibration results for output and tables
 calibration_results_clean = calibration_results
 absent_class_rows = calibration_results_clean %>% filter(n_tp == 0)
-# absent_class_rows$model = "source"
-# absent_class_rows$threshold = Inf
-# absent_class_rows$method = "manual"
 calibration_results_clean = bind_rows(calibration_results_clean %>% filter(n_tp > 0), absent_class_rows)
 calibration_results_clean = calibration_results_clean %>% select(scientific_name, common_name, everything()) %>% select(-class_label)
 

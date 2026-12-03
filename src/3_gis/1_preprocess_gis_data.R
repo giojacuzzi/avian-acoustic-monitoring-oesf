@@ -1,4 +1,4 @@
-## 1_preprocess_gis_data.R #########################################################################################
+################################################################################
 # Load and preprocess raw GIS data
 #
 # OUTPUT:
@@ -9,7 +9,7 @@ path_watercourses = "data/environment/DNR_Hydrography/DNR_Hydrography_-_Watercou
 path_waterbodies  = "data/environment/DNR_Hydrography/DNR_Hydrography_-_Water_Bodies_-_Forest_Practices_Regulation/DNR_Hydrography_-_Water_Bodies_-_Forest_Practices_Regulation.shp"
 path_roads_wadnr  = "data/environment/GIS Data/roads/T3roads.shp"
 path_roads_wsdot  = "data/environment/WSDOT_-_Local_Agency_Public_Road_Routes/WSDOT_-_Local_Agency_Public_Road_Routes.shp"
-###########################################################################################################
+################################################################################
 
 source("src/global.R")
 
@@ -47,4 +47,3 @@ roads_wsdot$road_surfa = NA
 
 roads = rbind(roads_wsdot, roads_wadnr)
 # mapview(roads, zcol = 'road_usgs1') + mapview(aru_sites, label = aru_sites$site)
-

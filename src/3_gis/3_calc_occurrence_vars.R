@@ -1,4 +1,4 @@
-## 3_calc_occurrence_vars.R ###############################################################################
+################################################################################
 # Quantify variables for occurrence
 # NOTE: "hs" refers to data collected from in-person habitat surveys, while "rs" refers to data derived via remote-sensing imagery.
 # ETA: 16 hours
@@ -11,8 +11,8 @@ cover_classification = "clean_strata_4" # e.g. clean_stage_3, strata_4
 t = 2020 # year: 2020, 2021, 2022, 2023
 #
 ## OUTPUT:
-path_data_plot_scale_out      = paste0("data/cache/3_gis/3_calc_occurrence_vars/V2_data_plot_scale_", t, "_", cover_classification, "_", pnts_name, ".rds")
-path_data_homerange_scale_out = paste0("data/cache/3_gis/3_calc_occurrence_vars/V2_data_homerange_scale_", t, "_", cover_classification, "_", pnts_name, ".rds")
+path_data_plot_scale_out      = paste0("data/cache/3_gis/3_calc_occurrence_vars/data_plot_scale_", t, "_", cover_classification, "_", pnts_name, ".rds")
+path_data_homerange_scale_out = paste0("data/cache/3_gis/3_calc_occurrence_vars/data_homerange_scale_", t, "_", cover_classification, "_", pnts_name, ".rds")
 #
 ## INPUT:
 path_rast_cover       = paste0("data/cache/3_gis/2_gen_cover_rasters/rast_cover_", t, "_", cover_classification, ".tif")
@@ -21,7 +21,7 @@ path_trait_data = "data/cache/2_traits/1_agg_traits/trait_data.csv"
 # Base RS-FRIS data (0.1 acre resolution, i.e. ~404m2 or 20.10836 * 20.10836 m grain, roughly 1% of the area of a 100m radius circle)
 # RS-FRIS 4.0 uses a combination of 2019 and 2020 photogrammetry.
 # RS-FRIS 5.0 uses a combination of 2021 and 2022 photogrammetry. 
-###########################################################################################################
+################################################################################
 
 source("src/3_gis/1_preprocess_gis_data.R")
 
@@ -77,7 +77,6 @@ if (pnts_name == "sites") {
 
 message('Loading raster cover data from cache ', path_rast_cover)
 rast_cover = rast(path_rast_cover)
-# rast_cover = as.factor(rast_cover)
 
 ##############################################################################
 # Study area, sites, boundaries, and helper functions
@@ -137,15 +136,14 @@ if (overwrite_data_plot_scale_cache) {
   
   message("Generating plot scale data cache (current time ", time_start <- Sys.time(), ")")
   
-  # Plot-level spatial scale buffer
-  plot_buffer = 100 # 100 meters
+  # Plot-level spatial scale buffer (meters)
+  plot_buffer = 100
   
   # Elevation [m]
   rast_elevation = load_raster("data/environment/elevation/elevation.tif")
   pnts$elevation = extract(rast_elevation, vect(pnts))[,2]
 
   # Age (mean and cv) [#]
-  # TODO: do this in script #2
   pnts$age_point = terra::extract(rast_age, vect(pnts))[, 2]
   stats_age      = compute_raster_buffer_value_func(rast_age, pnts, plot_buffer, summary_stats)
   pnts$age_mean = as.numeric(stats_age[,2])
@@ -184,26 +182,7 @@ if (overwrite_data_plot_scale_cache) {
   dist_watercourse_all = apply(dist_watercourse_all, 1, min)
   pnts$dist_watercourse_all = dist_watercourse_all
   # mapview(pnts, zcol = "dist_watercourse_all") + mapview(watercourses)
-  
-  # Distance to nearest edge [m]
-  # For each site, find its patch, then find the distance to the nearest non-patch cell
-  # hr_patch_ids = patches(rast_cover, directions=8, values=TRUE)
-  # pnts$dist_nearest_edge = NA
-  # for (i in 1:nrow(pnts)) {
-  #   d = pnts[i,]
-  #   cover_class = terra::extract(rast_cover, vect(d))[,2]
-  #   pid = terra::extract(hr_patch_ids, vect(d))[,2]
-  #   m = trim(classify(hr_patch_ids, cbind(pid, 1), others = NA))
-  #   na_cells = which(is.na(values(m)))
-  #   na_coords = xyFromCell(m, na_cells)
-  #   d_coords = st_coordinates(d)
-  #   distances = sqrt((na_coords[,1] - d_coords[1])^2 + (na_coords[,2] - d_coords[2])^2)
-  #   min_dist = min(distances)
-  #   pnts[i, 'dist_nearest_edge'] = min_dist
-  # mapview(d) + mapview(m) + mapview(st_buffer(d, 100), col.regions = 'transparent', lwd = 2)
-  # }
-  # mapview(rast_cover) + mapview(pnts, label = pnts$site, zcol = 'dist_nearest_edge') + mapview(st_buffer(pnts, 100), col.regions = 'transparent', lwd = 2)
-  
+
   if (pnts_name == "sites") {
     path_data_plot = 'data/environment/PAM_PreHarvest_Habitat_results_DD_WD_TM.xlsx'
     
@@ -225,7 +204,7 @@ if (overwrite_data_plot_scale_cache) {
     pnts[pnts$site %in% data_plot$site, 'hs'] = TRUE
     mapview(pnts, zcol = 'hs')
     
-    # Basal area (all live trees) [m2/ha] TODO: confirm if this is a mean value at local plot level
+    # Basal area (all live trees) [m2/ha]
     pnts = pnts %>% left_join(data_plot %>% select(site, plot_ba_hs = ba_ha_all), by = 'site')
     
     # Tree density (all live trees large, dbh > 10 cm) [# trees/ha]
@@ -251,7 +230,6 @@ if (overwrite_data_plot_scale_cache) {
     pnts$plot_qmd_all_hs = pnts$plot_qmd_gt10cmDbh_hs + pnts$plot_qmd_lt10cmDbh_hs
     
     # Tree height (mean and cv) [m]
-    # TODO: Get high-resolution LiDAR height data from DNR approval procedure
     pnts = pnts %>% left_join(
       data_plot %>% select(site, plot_ht_hs = avg_height_m_all) %>%
         mutate(plot_ht_hs = replace_na(plot_ht_hs, 0.0)),
@@ -401,8 +379,6 @@ if (overwrite_data_homerange_scale_cache) {
     home_range_radius_m = c(100, buff_median) # buff_mean, buff_max
   ), homeranges)
 
-  # TODO: Calculate landscape-level patch size
-  
   ## Load forest structure rasters
   message("Loading forest structure rasters")
   
@@ -469,13 +445,10 @@ if (overwrite_data_homerange_scale_cache) {
     data_homerange_scale_species = data.frame()
     data_homerange_scale_species_list = list()
     
-    # For each point...
     pb = progress_bar$new(format = "[:bar] :percent :elapsedfull (ETA :eta)", total = nrow(pnts), clear = FALSE)
-    
-    # Rprof("my_latest_profile.out")
     for (j in 1:nrow(pnts)) {
       
-      ## Get cover data within and surrounding homerange buffer
+      # Get cover data within and surrounding homerange buffer
       pnt = pnts[j,]
 
       homerange_and_edge_buffer = st_buffer(pnt, homerange_buffer_size + core_area_buffer) # additional buffer to ensure that edges are retained in mask
@@ -489,7 +462,7 @@ if (overwrite_data_homerange_scale_cache) {
         }
       })
       
-      # Skip to next iteration if crop failed
+      # Skip to next iteration on fail
       if (is.null(homerange_and_edge_crop)) next
       
       homerange_and_edge = mask(homerange_and_edge_crop, vect(homerange_and_edge_buffer))
@@ -503,7 +476,6 @@ if (overwrite_data_homerange_scale_cache) {
       start_id = 1  # Starting patch ID to ensure uniqueness
       cls = sort(na.omit(unique(values(homerange_and_edge))))
       for (cl in cls) {
-        # message("Class: ", cl)
         r_class = mask(homerange_and_edge, homerange_and_edge == cl, maskvalues = FALSE) # Mask only the current class
         r_patches = patches(r_class, directions = 8) # Compute patches for this class only
         # Reclassify patch IDs to be globally unique
@@ -521,26 +493,11 @@ if (overwrite_data_homerange_scale_cache) {
       # mapview(rast_focal_patch) + mapview(homerange_cover)
       
       ## Focal patch scale
-      
-      # Focal patch cover class
-      # (focalpatch_cover = terra::extract(rast_cover, vect(pnt))[,2])
 
       # Focal patch area [ha]
       ncells_focal_patch = sum(values(rast_focal_patch), na.rm = TRUE)
       (focal_patch_area = ncells_focal_patch * prod(res(rast_focal_patch)) * conv_m2_to_ha)
-      
-      # # Focal patch core area [ha]
-      # focal_patch_and_edge_buffer = trim(classify(hr_patch_ids, cbind(pid, 1), others = NA))
-      # focal_patch_inv = ifel(is.na(focal_patch_and_edge_buffer), 1, NA)
-      # focal_patch_edge_dist = distance(focal_patch_inv)
-      # focal_patch_edge_dist = ifel(focal_patch_edge_dist == 0, NA, focal_patch_edge_dist)
-      # focal_patch_core = ifel(focal_patch_edge_dist >= core_area_buffer, 1, NA)
-      # focal_patch_core = crop(focal_patch_core, vect(homerange_buffer))
-      # focal_patch_core = mask(focal_patch_core, vect(homerange_buffer))
-      # # mapview(homerange_buffer, col.regions = 'transparent', lwd = 2) + mapview(focal_patch_edge_dist) + mapview(rast_focal_patch) + mapview(focal_patch_and_edge_buffer) + mapview(focal_patch_core)
-      # ncells_focal_patch_core = sum(!is.na(values(focal_patch_core)))
-      # (focal_patch_core_area = ncells_focal_patch_core * prod(res(rast_focal_patch)) * conv_m2_to_ha)
-      
+
       # Structural variables (across plot)
       if (scale == "plot") {
         message(yellow("NOTE: Calculating structrual RSFRIS variables for only the plot scale"))
@@ -570,12 +527,6 @@ if (overwrite_data_homerange_scale_cache) {
       }
       
       ## Homerange scale metrics
-      
-      # message("Calculating homerange configuration and composition variables")
-      
-      # homerange_cover_forest = homerange_cover
-      # homerange_cover_forest[!(homerange_cover_forest[] %in% c(1, 2, 3, 4, 5))] = NA
-      # mapview(homerange_cover) + mapview(homerange_cover_forest)
       ncells_homerange = sum(!is.na(values(homerange_cover)))
 
       # Focal patch percentage of home range [%]
@@ -584,42 +535,11 @@ if (overwrite_data_homerange_scale_cache) {
       # Focal patch core percentage of home range [%]
       # (focalpatch_core_area_homeange_pcnt = sum(!is.na(values(focal_patch_core))) / ncells_homerange)
       
-      # # Focal patch euclidean nearest neighbor distance [m]
-      # # Quantifies habitat isolation
-      # # Approaches 0 as the distance to the nearest neighbor decreases. Minimum is constrained by the cell size.
-      # (focal_cover_class = pnt$cover_class)
-      # matching_cover = rast_cover
-      # matching_cover[matching_cover != focal_cover_class] <- NA
-      # focal_patch_extended = extend(rast_focal_patch, matching_cover)
-      # matching_neighbors = mask(matching_cover, focal_patch_extended, maskvalue=NA, inverse=TRUE)
-      # focal_patch_distance = distance(focal_patch_extended)
-      # matching_neighbor_distance = mask(focal_patch_distance, matching_neighbors, maskvalue=NA, inverse=FALSE)
-      # # mapview(matching_neighbors) + mapview(rast_focal_patch) + mapview(focal_patch_distance) + mapview(matching_neighbor_distance)
-      # (focalpatch_isolation = min(values(matching_neighbor_distance), na.rm = TRUE) - res(matching_neighbor_distance)[1])
-      # 
-      # # Cover class richness [#]
+      # Cover class richness [#]
       # Quantifies the number of cover types present in home range
       cover_freq = tibble(value = c("thin", "standinit", "compex", "underdev", "old", "mature", "road_paved", "water"), count = 0)
       cover_freq = cover_freq %>% rows_update(freq(homerange_cover) %>% select(value, count), by = "value", unmatched = "ignore")
-      # cover_freq = data.frame(value = 1:7) %>%
-      #   left_join(cover_freq, by = "value") %>%
-      #   mutate(count = ifelse(is.na(count), 0, count))
-      # cover_forest_freq = cover_freq %>% filter(value %in% c(1,2,3,4,5))
-      # (cover_richness = cover_freq %>% filter(count != 0) %>% nrow())
-      # (cover_forest_richness = cover_forest_freq %>% filter(count != 0) %>% nrow())
-      # 
-      # # Cover class evenness (i.e. dominance) [#]
-      # # Quantifies the degree of evenness versus dominance in cover type distribution 
-      # # 0 when only one cover type is present, 1 when types are equally distributed
-      # (cover_evenness = lsm_l_shei(homerange_cover) %>% pull(value))
-      # (cover_forest_evenness = lsm_l_shei(homerange_cover_forest) %>% pull(value))
-      # 
-      # # Cover class diversity (shannon) [#]
-      # # Quantifies both the richness and evenness of cover type distributions (inversely related to contagion)
-      # # 0 when only one cover type is present and increases as the number of classes increases while the proportions are equally distributed
-      # (cover_diversity = lsm_l_shdi(homerange_cover) %>% pull(value))
-      # (cover_forest_diversity = lsm_l_shdi(homerange_cover_forest) %>% pull(value))
-      
+
       # Proportional abundance of each cover class [%]
       (pcnt_standinit  = cover_freq %>% filter(value == "standinit")  %>% pull(count) / ncells_homerange) # "stand initiation" 0-25 yr
       (pcnt_compex     = cover_freq %>% filter(value == "compex")     %>% pull(count) / ncells_homerange) # "stem exclusion" 25-80 yr
@@ -648,7 +568,7 @@ if (overwrite_data_homerange_scale_cache) {
       # mapview(hr_patch_ids) + mapview(homerange_height)
 
       height_aligned = resample(homerange_height, hr_patch_ids, method = "bilinear")
-      zonal_means = zonal(height_aligned, hr_patch_ids, fun = "median", na.rm = TRUE) # TODO: consider min instead
+      zonal_means = zonal(height_aligned, hr_patch_ids, fun = "median", na.rm = TRUE)
 
       if (nrow(zonal_means) > 1) {
         # Equals the sum of the lengths (m) of each edge segment in the landscape multiplied by the
@@ -694,16 +614,7 @@ if (overwrite_data_homerange_scale_cache) {
       final_df = data.frame(
         scale = scale,
         buffer_radius_m = homerange_buffer_size,
-        # focalpatch_cover,
         focalpatch_area_homeange_pcnt,
-        # focalpatch_core_area_homeange_pcnt,
-        # focalpatch_isolation,
-        # cover_richness,
-        # cover_forest_richness,
-        # cover_evenness,
-        # cover_forest_evenness,
-        # cover_diversity,
-        # cover_forest_diversity,
         pcnt_standinit,
         pcnt_compex,
         pcnt_underdev,
@@ -733,8 +644,6 @@ if (overwrite_data_homerange_scale_cache) {
       pb$tick()
     }
     data_homerange_scale_species = bind_rows(data_homerange_scale_species_list)
-    # Rprof(NULL)
-    # summaryRprof("my_profile.out")
     
     # Sanity check results
     if (FALSE) {

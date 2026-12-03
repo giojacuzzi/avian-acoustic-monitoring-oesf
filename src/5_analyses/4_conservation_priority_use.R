@@ -9,7 +9,7 @@ path_trait_data = "data/cache/2_traits/1_agg_traits/trait_data.csv"
 
 source("src/global.R")
 
-# Load data for multi-species occupancy model --------------------------------------------------
+# Load data for multi-species occupancy model ----------------------------------
 
 message("Loading data for multi-species occupancy model ", path_msom)
 model_data = readRDS(path_msom)
@@ -62,7 +62,7 @@ stage_colors = c(
   mature    = colors_stats[4]
 )
 
-# ── HELPERS ───────────────────────────────────────────────────────────────────
+# Helpers
 get_hr_scaling = function(hr_param_name, species_name) {
   x = model_data$param_alpha_data$param_alpha_homerange_data |>
     filter(name == hr_param_name) |>
@@ -86,11 +86,11 @@ interpolate_colors = function(color_from, color_to, t) {
   rgb(rgb_vals[, 1], rgb_vals[, 2], rgb_vals[, 3], maxColorValue = 255)
 }
 
-# ── PAIRWISE GRADIENT PREDICTION ──────────────────────────────────────────────
+# Pairwise gradient prediction
 predict_hr_gradient = function(species_name,
-                                from   = "compex",
-                                to     = "mature",
-                                n_grid = 101) {
+                               from   = "compex",
+                               to     = "mature",
+                               n_grid = 101) {
   
   stopifnot(from %in% names(stage_idx_map), to %in% names(stage_idx_map))
   stopifnot(from != to)
@@ -180,7 +180,7 @@ predict_hr_gradient = function(species_name,
        sp_name   = species_name)
 }
 
-# ── CONCATENATED GRADIENT PREDICTION ──────────────────────────────────────────
+# Concatenated gradient prediction
 predict_gradient_concat = function(species_name, n_grid = 501) {
   
   segments = list(
@@ -236,13 +236,10 @@ predict_gradient_concat = function(species_name, n_grid = 501) {
     x_offset = x_offset + 1
   }
   
-  # ── Rug: observed combination of from/to proportions ──────────────────────
+  # Observed combination of from/to proportions
   # For each segment, get raw observed proportions of both stages.
-  # Position: p_to / (p_from + p_to) — relative balance of the two stages,
-  #   normalized to [0,1] within the segment.
-  # Alpha weight: p_from + p_to — how much of the homerange is accounted for
-  #   by these two stages. Sites where both are near 0 (dominated by other
-  #   stages) get faint ticks; sites where they jointly dominate get dark ticks.
+  # Position: p_to / (p_from + p_to) — relative balance of the two stages, normalized to [0,1] within the segment.
+  # Alpha weight: p_from + p_to — how much of the homerange is accounted for by the two stages.
   get_obs_raw = function(stage, sp) {
     if (stage == "compex") {
       hr_sc_si  = get_hr_scaling("pcnt_standinit", sp)
@@ -278,7 +275,7 @@ predict_gradient_concat = function(species_name, n_grid = 501) {
   )
 }
 
-# ── SINGLE-SPECIES CONCATENATED GRADIENT PLOT ─────────────────────────────────
+# Single-species concatenated gradient
 plot_gradient_concat = function(result) {
   
   pred_df = result$pred_df
@@ -293,7 +290,6 @@ plot_gradient_concat = function(result) {
     mature    = "Mature"
   )
   
-  # ── Line segments ─────────────────────────────────────────────────────────
   line_segs = pred_df |>
     mutate(
       x_end      = lead(x),
@@ -305,7 +301,6 @@ plot_gradient_concat = function(result) {
     ) |>
     filter(!is.na(x_end), !is.na(color_mid))
   
-  # ── Ribbon strips ─────────────────────────────────────────────────────────
   ribbon_strips = pred_df |>
     mutate(
       x_end      = lead(x),
@@ -320,14 +315,11 @@ plot_gradient_concat = function(result) {
     ) |>
     filter(!is.na(x_end), !is.na(color_mid))
   
-  # ── Extrapolation zones ───────────────────────────────────────────────────
-  # Shade from observed maximum of the "to" stage to the segment end (x_max).
-  # obs_max is already capped at x_offset + 1 so xmax never exceeds segment end.
+  # Extrapolation area
   extrap_df = meta_df |>
     mutate(xmin = obs_max, xmax = x_max) |>
     filter(xmax > xmin)
   
-  # ── Junction labels ───────────────────────────────────────────────────────
   junction_labels = tibble(
     x     = c(0,           1,        2,         3),
     label = c("Stand init", "Compex", "Thinned", "Mature"),
@@ -335,49 +327,31 @@ plot_gradient_concat = function(result) {
   )
   
   ggplot() +
-    
-    # Ribbon
     geom_rect(
       data    = ribbon_strips,
-      mapping = aes(xmin = x, xmax = x_end,
-                    ymin = y_lower, ymax = y_upper,
-                    fill = color_mid),
-      alpha       = 0.25,
-      inherit.aes = FALSE
+      mapping = aes(xmin = x, xmax = x_end, ymin = y_lower, ymax = y_upper, fill = color_mid),
+      alpha = 0.25, inherit.aes = FALSE
     ) +
     scale_fill_identity() +
     scale_color_identity() +
-    
-    # Extrapolation shading — beyond observed maximum
     geom_rect(
       data    = extrap_df,
       mapping = aes(xmin = xmin, xmax = xmax, ymin = 0, ymax = 1),
       fill    = "grey", alpha = 0.25,
       inherit.aes = FALSE
     ) +
-    
-    # Segment junction lines
     geom_vline(
       xintercept = c(1, 2),
       linewidth  = 0.4,
       color      = "grey80"
     ) +
-    
-    # Mean line
     geom_segment(
       data    = line_segs,
-      mapping = aes(x = x, xend = x_end,
-                    y = psi_mean, yend = y_end,
-                    color = color_mid),
+      mapping = aes(x = x, xend = x_end, y = psi_mean, yend = y_end, color = color_mid),
       linewidth   = 1.1,
       lineend     = "round",
       inherit.aes = FALSE
     ) +
-    
-    # Rug — one tick per site per segment
-    # Position: p_to / (p_from + p_to) — relative balance of the two stages
-    # Alpha:    p_from + p_to — how much of the homerange these two stages account for
-    #           Dark ticks = site dominated by this pair; faint = diluted by other stages
     geom_rug(
       data        = rug_df,
       mapping     = aes(x = x, alpha = alpha),
@@ -387,9 +361,6 @@ plot_gradient_concat = function(result) {
       inherit.aes = FALSE
     ) +
     scale_alpha_continuous(range = c(0.02, 0.4), guide = "none") +
-    
-    # Junction labels — centered, colored by stage, clip = "off" allows
-    # leftmost and rightmost to spill beyond panel edges
     geom_text(
       data        = junction_labels,
       mapping     = aes(x = x, y = 1.0, label = label, color = color),
@@ -399,7 +370,6 @@ plot_gradient_concat = function(result) {
       fontface    = "bold",
       inherit.aes = FALSE
     ) +
-    
     scale_x_continuous(
       breaks = c(0, 0.5, 1, 1.5, 2, 2.5, 3),
       labels = c("0:100%", "50%", "0:100%", "50%", "0:100%", "50%", "0:100%"),
@@ -417,7 +387,6 @@ plot_gradient_concat = function(result) {
       y     = "Predicted occupancy probability",
       title = sp_name
     ) +
-    theme_classic() +
     theme(
       plot.margin        = margin(20, 20, 20, 20),
       legend.position    = "none",
@@ -425,9 +394,7 @@ plot_gradient_concat = function(result) {
     )
 }
 
-# ── MULTI-SPECIES CONCATENATED GRADIENT PREDICTION ────────────────────────────
-# Runs predict_gradient_concat() for each species and stacks the pred_df
-# outputs into a single long data frame with a sp_name column for grouping.
+# Multi-species concatenated gradient prediction
 predict_gradient_concat_multi = function(species_names, n_grid = 501) {
   message("Multi-species gradient: ", length(species_names), " species")
   map_dfr(species_names, \(sp) {
@@ -437,14 +404,7 @@ predict_gradient_concat_multi = function(species_names, n_grid = 501) {
   })
 }
 
-# ── MULTI-SPECIES CONCATENATED GRADIENT PLOT ──────────────────────────────────
-# One mean line per species. No ribbons or rugs.
-# Stage color gradient is blended with a per-species color so lines remain
-# distinguishable while the stage gradient stays readable.
-#
-# pred_df:   output of predict_gradient_concat_multi()
-# sp_colors: optional named character vector of hex colors, one per species.
-#            If NULL, uses a discrete palette automatically.
+# Multi-species concatenated gradient plot
 plot_gradient_concat_multi = function(pred_df,
                                        sp_colors = NULL) {
   
@@ -455,7 +415,6 @@ plot_gradient_concat_multi = function(pred_df,
     sp_colors = setNames(scales::hue_pal()(n_sp), sp_names)
   }
   
-  # Build line segments — colored by species only, no stage gradient blending
   line_segs = pred_df |>
     group_by(sp_name) |>
     mutate(
@@ -466,30 +425,23 @@ plot_gradient_concat_multi = function(pred_df,
     filter(!is.na(x_end))
   
   junction_labels = tibble(
-    x     = c(0,            1,        2,         3),
+    x     = c(0, 1, 2, 3),
     label = c("Stand init", "Compex", "Thinned", "Mature")
   )
   
   ggplot() +
-    
     geom_vline(xintercept = c(1, 2), linewidth = 0.4, color = "grey80") +
-    
     geom_segment(
       data    = line_segs,
-      mapping = aes(x = x, xend = x_end,
-                    y = psi_mean, yend = y_end,
-                    color = sp_name,
-                    group = sp_name),
+      mapping = aes(x = x, xend = x_end, y = psi_mean, yend = y_end, color = sp_name, group = sp_name),
       linewidth   = 1.0,
       lineend     = "round",
       inherit.aes = FALSE
     ) +
-    
     scale_color_manual(
       values = sp_colors,
       name   = NULL
     ) +
-    
     geom_text(
       data        = junction_labels,
       mapping     = aes(x = x, y = 1.0, label = label),
@@ -498,7 +450,6 @@ plot_gradient_concat_multi = function(pred_df,
       size        = 2.8, fontface = "bold",
       inherit.aes = FALSE
     ) +
-    
     scale_x_continuous(
       breaks = c(0, 0.5, 1, 1.5, 2, 2.5, 3),
       labels = c("0:100%", "50%", "0:100%", "50%", "0:100%", "50%", "0:100%"),
@@ -515,7 +466,6 @@ plot_gradient_concat_multi = function(pred_df,
       x = "Pairwise homerange composition",
       y = "Predicted occupancy probability"
     ) +
-    theme_classic() +
     theme(
       plot.margin        = margin(20, 20, 20, 20),
       legend.position    = "right",
@@ -524,19 +474,10 @@ plot_gradient_concat_multi = function(pred_df,
     )
 }
 
-# ── FACETED MULTI-SPECIES PLOT ─────────────────────────────────────────────────
-# Vertically stacked panels, one per species, sharing the x axis.
-# Species are ordered by which segment's peak occupancy is highest, with
-# stage priority standinit < compex < thin < mature — so species that peak
-# in SI appear at the top, mature-peaking species at the bottom.
-#
-# pred_df: output of predict_gradient_concat_multi()
+# Faceted multi-species plot
 plot_gradient_concat_facet = function(pred_df) {
   
-  # ── Species ordering ────────────────────────────────────────────────────────
-  # Order by x position of each species' maximum posterior mean occupancy.
-  # x in [0,1] = SI→compex segment, [1,2] = compex→thin, [2,3] = thin→mature.
-  # So ordering by x naturally sequences species from SI-peaking to mature-peaking.
+  # Species ordering
   pred_df$sp_name = str_to_sentence(pred_df$sp_name)
   sp_order = pred_df |>
     group_by(sp_name) |>
@@ -548,7 +489,6 @@ plot_gradient_concat_facet = function(pred_df) {
   pred_df = pred_df |>
     mutate(sp_name = factor(sp_name, levels = sp_order))
   
-  # Line segments colored by stage gradient as in single-species plot
   line_segs = pred_df |>
     group_by(sp_name) |>
     mutate(
@@ -562,7 +502,6 @@ plot_gradient_concat_facet = function(pred_df) {
     ungroup() |>
     filter(!is.na(x_end), !is.na(color_mid))
   
-  # Ribbon strips
   ribbon_strips = pred_df |>
     group_by(sp_name) |>
     mutate(
@@ -579,7 +518,6 @@ plot_gradient_concat_facet = function(pred_df) {
     ungroup() |>
     filter(!is.na(x_end), !is.na(color_mid))
   
-  # Junction labels — drawn once, replicated across facets via geom_text
   junction_labels = tibble(
     x     = c(0,            1,        2,         3),
     label = c("Stand init", "Compex", "Thinned", "Mature"),
@@ -587,55 +525,26 @@ plot_gradient_concat_facet = function(pred_df) {
   )
   
   ggplot() +
-    
     scale_fill_identity() +
     scale_color_identity() +
-    
-    # Ribbon
     geom_rect(
       data    = ribbon_strips,
-      mapping = aes(xmin = x, xmax = x_end,
-                    ymin = y_lower, ymax = y_upper,
-                    fill = color_mid,
-                    group = sp_name),
+      mapping = aes(xmin = x, xmax = x_end, ymin = y_lower, ymax = y_upper, fill = color_mid, group = sp_name),
       alpha       = 0.25,
       inherit.aes = FALSE
     ) +
-    
-    # Junction lines
     geom_vline(xintercept = c(1, 2), linewidth = 0.4, color = "grey80") +
-    
-    # Mean line
     geom_segment(
       data    = line_segs,
-      mapping = aes(x = x, xend = x_end,
-                    y = psi_mean, yend = y_end,
-                    color = color_mid,
-                    group = sp_name),
+      mapping = aes(x = x, xend = x_end, y = psi_mean, yend = y_end, color = color_mid, group = sp_name),
       linewidth   = 0.9,
       lineend     = "round",
       inherit.aes = FALSE
     ) +
-    
     geom_hline(yintercept = 0, color = "gray20", linewidth = 0.5) +
-    
-    # Junction labels — top of each panel
-    # geom_text(
-    #   data        = junction_labels,
-    #   mapping     = aes(x = x, y = 1.0, label = label),
-    #   color       = junction_labels$color,
-    #   hjust       = 0.5, vjust = -0.3,
-    #   size        = 2.5, fontface = "bold",
-    #   inherit.aes = FALSE
-    # ) +
-    
     facet_wrap(
-      ~ sp_name,
-      ncol   = 1,
-      scales = "free_y",   # y free so each species uses its own range
-      strip.position = "right"
+      ~ sp_name, ncol   = 1, scales = "free_y", strip.position = "right"
     ) +
-    
     scale_x_continuous(
       breaks = c(0, 0.5, 1, 1.5, 2, 2.5, 3),
       labels = c("1:0", "1:1", "1:0", "1:1", "1:0", "1:1", "1:0"),
@@ -651,7 +560,6 @@ plot_gradient_concat_facet = function(pred_df) {
       x = "Pairwise homerange composition ratio",
       y = "Predicted occupancy probability"
     ) +
-    theme_classic() +
     theme(
       plot.margin        = margin(20, 20, 20, 20),
       strip.background   = element_blank(),

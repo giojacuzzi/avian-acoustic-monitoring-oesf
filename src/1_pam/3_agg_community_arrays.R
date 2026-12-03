@@ -1,4 +1,4 @@
-# 3_agg_community_arrays.R ####################################################################################
+################################################################################
 # Derive a multidimensional observation array (site, survey, species, season) from aggregated prediction data
 #
 # CONFIG:
@@ -7,15 +7,15 @@ min_prediction_count = 1 # Minimum number of predictions in a survey (i.e. secon
 # OUTPUT:
 # A multidimensional data structure with dimensions [site × survey × season × species], with each
 # element containing a named list of observational data (including survey date and confidence scores)
-path_out_community_array_predictions = "data/cache/1_pam/3_agg_community_arrays/V2_community_array_predictions.rds"
-path_out_community_array_surveydates = "data/cache/1_pam/3_agg_community_arrays/V2_community_array_surveydates.rds"
+path_out_community_array_predictions = "data/cache/1_pam/3_agg_community_arrays/community_array_predictions.rds"
+path_out_community_array_surveydates = "data/cache/1_pam/3_agg_community_arrays/community_array_surveydates.rds"
 #
 # INPUT:
 # Cached dataframe of all predictions
-path_prediction_data    = "data/cache/1_pam/2_agg_raw_predictions/NEW_prediction_data.feather"
+path_prediction_data    = "data/cache/1_pam/2_agg_raw_predictions/prediction_data.feather"
 # Cached dataframe of prediction file counts (i.e. recordings) per site-survey
-path_survey_file_counts = "data/cache/1_pam/2_agg_raw_predictions/NEW_survey_file_counts.feather"
-##################################################################################################################
+path_survey_file_counts = "data/cache/1_pam/2_agg_raw_predictions/survey_file_counts.feather"
+################################################################################
 
 source("src/global.R")
 
@@ -86,12 +86,12 @@ message("Discarding predictions from ", nrow(survey_file_counts_filtered) - nrow
 prediction_data_filtered_complete = prediction_data_filtered %>% semi_join(complete_surveys, by = c("site", "survey_date"))
 survey_file_counts_filtered = complete_surveys
 
-# # Determine maximum number of surveys conducted at a site for each season
-# max_surveys_per_season = prediction_data_filtered_complete %>%
-#   distinct(season, site, survey_date) %>%  # Unique surveys per site per season
-#   count(season, site) %>%                  # Count surveys per site within each season
-#   group_by(season) %>%
-#   summarise(max_surveys = max(n))
+# Determine maximum number of surveys conducted at a site for each season
+max_surveys_per_season = prediction_data_filtered_complete %>%
+  distinct(season, site, survey_date) %>%  # Unique surveys per site per season
+  count(season, site) %>%                  # Count surveys per site within each season
+  group_by(season) %>%
+  summarise(max_surveys = max(n))
 
 message("Calculating survey period and numbers")
 

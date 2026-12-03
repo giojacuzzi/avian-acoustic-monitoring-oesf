@@ -9,7 +9,7 @@ path_trait_data = "data/cache/2_traits/1_agg_traits/trait_data.csv"
 
 source("src/global.R")
 
-# Load data for multi-species occupancy model --------------------------------------------------
+# Load data for multi-species occupancy model ----------------------------------
 
 message("Loading data for multi-species occupancy model ", path_msom)
 model_data = readRDS(path_msom)
@@ -66,9 +66,8 @@ compute_scenario_occupancy = function(species_to_plot, model_data) {
     vapply(1:4, function(s) mean(mat[stage_idx == s, ], na.rm = TRUE), numeric(1))
   })
   
-  # Accumulate per-species results and per-scenario [n_iter] richness vectors
+  # Accumulate per-species results and per-scenario richness vectors
   species_rows = list()
-  # richness_iters[[scen]] will be an [n_iter] vector accumulated by summing cum_psi
   richness_iters = setNames(
     lapply(names(scenarios), function(.) rep(0, n_iter)),
     names(scenarios)
@@ -91,7 +90,6 @@ compute_scenario_occupancy = function(species_to_plot, model_data) {
         (scen$hr[p] - attr(vec, "scaled:center")) / attr(vec, "scaled:scale")
       }, numeric(1))
       
-      # logit(psi): [n_iter] vector — season fixed at mean (= 0), so omitted
       logit_psi = sims$u[, sp_i] +
         sims$alpha_plot1[, s, sp_i] * x_plot_scen[1] +
         sims$alpha_plot2[, s, sp_i] * x_plot_scen[2] +
@@ -99,10 +97,8 @@ compute_scenario_occupancy = function(species_to_plot, model_data) {
         sims$alpha_homerange1[, sp_i] * x_hr_scen[1] +
         sims$alpha_homerange2[, sp_i] * x_hr_scen[2] +
         sims$alpha_homerange3[, sp_i] * x_hr_scen[3]
-      # alpha_point* = 0 (standardized mean) → omitted
-      # alpha_season * 0                     → omitted
       
-      cum_psi = plogis(logit_psi)   # [n_iter]; single-season psi = cumulative psi
+      cum_psi = plogis(logit_psi)
       
       species_rows = c(species_rows, list(tibble(
         species  = sp,
@@ -112,7 +108,7 @@ compute_scenario_occupancy = function(species_to_plot, model_data) {
         upper95  = quantile(cum_psi, 0.975)
       )))
       
-      # Accumulate expected richness: E[richness] = sum_i E[z_i]
+      # Accumulate expected richness
       richness_iters[[scen_name]] = richness_iters[[scen_name]] + cum_psi
     }
   }
@@ -148,8 +144,6 @@ early_associates = sort(intersect(species, c(
 
 # ===============================================================================
 sp = conpri_species # conpri_species, early_associates, old_associates
-# sp = species_traits %>% filter(group_nest_ps == "cavity_p") %>% pull(common_name)
-# sp = species_traits %>% filter(group_forage_substrate == "bark forager") %>% pull(common_name)
 results = compute_scenario_occupancy(sp, model_data)
 
 # Marginal expected focal species richness
@@ -161,9 +155,6 @@ ggplot(results$richness, aes(x = scenario, y = mean, ymin = lower95, ymax = uppe
   geom_linerange(linewidth = 0.8) + geom_point(size = 3) +
   scale_color_manual(values = colors_stats, guide = "none") +
   labs(x = "Stage scenario", y = "Marginal expected focal species richness")
-# FINDINGS:
-# - Highest richness of priority species stand init > mature > thin > compex
-# - Competitive exclusion stage supports the fewest number of priority species
 
 # Species-specific marginal expected habitat use probability
 ggplot(results$species, aes(x = scenario, y = mean, ymin = lower95, ymax = upper95, color = scenario)) +
@@ -171,11 +162,6 @@ ggplot(results$species, aes(x = scenario, y = mean, ymin = lower95, ymax = upper
   scale_color_manual(values = colors_stats, guide = "none") +
   facet_wrap(~ species) +
   labs(x = "Stage scenario", y = "Marginal expected use probability")
-# FINDINGS:
-# - Standinit and mature promote the maximum probability of use across focal species, while compex does not enhance probability for any species.
-# - Mature may function as long-term marginal habitat for RuHm, PnSk, OlSiFly
-# - Thinned can substantially promote use for the OlSiFly
-# - GCK and EG show no preference for any stage
 
 fig_conpri = ggplot(compute_scenario_occupancy(conpri_species, model_data)$richness,
                     aes(x = scenario, y = mean, ymin = lower95, ymax = upper95, fill = scenario)) +

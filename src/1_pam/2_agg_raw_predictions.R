@@ -1,15 +1,15 @@
-# 2_agg_raw_predictions.R ####################################################################################
+################################################################################
 # Aggregate raw prediction (.csv) data and associated metadata into a single table
 # 
 # OUTPUT:
 path_out_dir = "data/cache/1_pam/2_agg_raw_predictions"
-path_out_prediction_data    = paste0(path_out_dir, '/NEW_prediction_data.feather')    # All predictions
-path_out_survey_file_counts = paste0(path_out_dir, '/NEW_survey_file_counts.feather') # Prediction file counts (i.e. recordings) per site-survey
+path_out_prediction_data    = paste0(path_out_dir, '/prediction_data.feather')    # All predictions
+path_out_survey_file_counts = paste0(path_out_dir, '/survey_file_counts.feather') # Prediction file counts (i.e. recordings) per site-survey
 #
 # INPUT:
 # Raw .csv prediction data with metadata contained in directory structure
 path_in_dir = "/Volumes/gioj/OESF/predictions"
-##############################################################################################################
+################################################################################
 
 source("src/global.R")
 
@@ -58,7 +58,6 @@ predictions_metadata_matched = predictions_metadata %>%
   )
 
 # Drop prediction files that were not matched to a site
-# TODO: Double-check site ID Ap157i and stage thinned for SMA00403 2020 deployment 2
 predictions_metadata_no_match = predictions_metadata_matched %>% filter(is.na(site) | site == "")
 predictions_metadata_no_match = predictions_metadata_no_match %>%
   distinct(season, deploy, serialno)

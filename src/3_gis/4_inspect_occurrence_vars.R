@@ -1,17 +1,17 @@
-## 4_inspect_occurrence_vars.R ###############################################################################
+################################################################################
 # Inspect variables for occurrence. Generates figure S1.
 #
 ## INPUT:
-path_plot_scale_data       = "data/cache/3_gis/3_calc_occurrence_vars/V2_data_plot_scale_2020_clean_strata_4.rds"
-path_homerange_scale_data  = "data/cache/3_gis/3_calc_occurrence_vars/V2_data_homerange_scale_2020_clean_strata_4.rds"
-###########################################################################################################
+path_plot_scale_data       = "data/cache/3_gis/3_calc_occurrence_vars/data_plot_scale_2020_clean_strata_4.rds"
+path_homerange_scale_data  = "data/cache/3_gis/3_calc_occurrence_vars/data_homerange_scale_2020_clean_strata_4.rds"
+################################################################################
 
 source("src/global.R")
 
 data_plot_scale = readRDS(path_plot_scale_data)
 data_homerange_scale = readRDS(path_homerange_scale_data)
 
-# DEBUG: Distribution of median homerange scale cover proportions
+# Example: Distribution of median homerange scale cover proportions
 debug_scale = "pileated woodpecker" # or "median"
 hist(data_homerange_scale[[debug_scale]]$pcnt_standinit)
 hist(data_homerange_scale[[debug_scale]]$pcnt_compex)
@@ -27,7 +27,6 @@ ggplot(df_long, aes(x = percent, y = site, fill = class)) +
   geom_bar(stat = "identity", position = "fill") +
   scale_x_continuous(labels = scales::percent_format()) +
   scale_fill_manual(values = c("darkgreen", "brown", "gray", "orange", "purple", "royalblue")) + labs(title = debug_scale)
-# DEBUG
 
 # Compare plot-scale data measured via habitat survey vs remote sensing -------------------------------
 
@@ -41,7 +40,6 @@ comparison_plot = function(d, x_lab, y_lab, y_conv = 1, s, title) {
   ggplot() +
     geom_abline(slope = 1, color = "gray") +
     geom_point(aes(x = x, y = y), shape = 1) +
-    # geom_text_repel(aes(x = x, y = y, label = s), size = 2) +
     xlim(0, max(x, y, na.rm = TRUE)) +
     ylim(0, max(x, y, na.rm = TRUE)) +
     labs(
@@ -78,13 +76,7 @@ p_snag_snag_30 = comparison_plot(data_total, "plot_snagden_hs", "snag_acre_30_me
 # Down wood
 p_down_ddwm = comparison_plot(data_total, "plot_downvol_hs", "cfvol_ddwm_mean", conv_ft3peracre_to_m3perha, data_total$site); p_down_ddwm
 
-# p_1to1_HsRs = (p_ba  | p_tdl | p_tda) /
-#   (p_qmd | p_h   | p_hcv) /
-#   (p_ds  | p_dwv | plot_spacer()) + plot_annotation(title = "Fig 2")
-# p_1to1_HsRs
-
 # Correlation heatmaps
-
 survey_vars = data_total %>%
   select(plot_ba_hs, plot_qmd_all_hs, plot_qmd_gt10cmDbh_hs, plot_treeden_all_hs, plot_treeden_gt10cmDbh_hs, plot_ht_hs, plot_snagden_hs, plot_downvol_hs)
 
@@ -92,14 +84,14 @@ rsfris_vars = data_total %>%
   select(ba_mean, ba_4_mean, ba_6_mean, ba_t100_mean, qmd_mean, qmd_6_mean, qmd_t100_mean, qmd_mean, qmd_6_mean, qmd_t100_mean, tree_acre_mean, tree_acre_4_mean, tree_acre_6_mean, htmax_mean, ht_t40_mean, ht_t100_mean, snag_acre_20_mean, snag_acre_30_mean, cfvol_ddwm_mean)
 
 method = "spearman"
-cor_mat <- cor(survey_vars, rsfris_vars, method = method, use = "pairwise.complete.obs")
+cor_mat = cor(survey_vars, rsfris_vars, method = method, use = "pairwise.complete.obs")
 
-# Step 3: Reshape for ggplot heatmap
-cor_df <- as.data.frame(as.table(cor_mat))
-names(cor_df) <- c("HS", "RS", "correlation")
+# Reshape for ggplot heatmap
+cor_df = as.data.frame(as.table(cor_mat))
+names(cor_df) = c("HS", "RS", "correlation")
 
-# Step 4: Add a flag for matched pairs
-cor_df <- cor_df %>%
+# Add a flag for matched pairs
+cor_df = cor_df %>%
   mutate(Matched = case_when(
     HS == "plot_ba_hs" & RS == "homerange_ba_mean" ~ TRUE,
     HS == "plot_treeden_gt10cmDbh_hs" & RS == "homerange_treeden_gt4in_dbh_mean" ~ TRUE,
@@ -112,7 +104,7 @@ cor_df <- cor_df %>%
     TRUE ~ FALSE
   ))
 
-# Step 5: Plot heatmap
+# Plot heatmap
 ggplot(cor_df, aes(x = HS, y = RS, fill = correlation)) +
   geom_tile(color = "white") +
   geom_tile(data = subset(cor_df, Matched), color = "black", linewidth = 1.2, fill = NA) + # outline matched pairs
@@ -126,7 +118,7 @@ ggplot(cor_df, aes(x = HS, y = RS, fill = correlation)) +
        x = "Habitat survey") +
   plot_annotation(title = "Fig 4")
 
-# Best remote sensing proxies:
+# Optimal remote sensing proxies:
 # BA                 -> ba_mean
 # QMD all/>10"       -> qmd_6_mean or qmd_t100_mean
 # Tree density > 10" -> tree_acre_4_mean or tree_acre_6_mean
@@ -155,7 +147,7 @@ dps_long$stratum_4 = factor(dps_long$stratum_4, levels = c("standinit", "compex"
 ggplot(dps_long, aes(x = species, y = density, fill = species)) +
   geom_boxplot() +
   facet_wrap(~ stratum_4, scales = "free_y") +
-  coord_cartesian(ylim = c(0, 1250)) +  # TODO: confirm outliers
+  coord_cartesian(ylim = c(0, 1250)) +
   labs(title = "Live tree species density by stage") +
   theme_minimal()
 
@@ -165,7 +157,6 @@ fig_tree_species = dps_long %>%
   summarise(total_density = mean(density, na.rm = TRUE), .groups = "drop") %>%
   ggplot(aes(x = stratum_4, y = total_density, fill = species)) +
   geom_bar(stat = "identity", position = "stack") +
-  # scale_fill_brewer(palette = "Set3", labels = species_labels) +
   scale_fill_manual(values = c("gray50", "#C24841", "#046C9A", "#005502", "#D67236", "#69983A"), labels = species_labels) +
   labs(x = NULL, y = "Trees / ha", fill = "Tree species") +
   theme(axis.text.x = element_text(angle = 45, hjust = 1)); print(fig_tree_species)

@@ -131,19 +131,12 @@ print(fig_pcoa_sites)
   nmds_stress = nmds_k2$stress; stressplot(nmds_k2)
   nmds_df = as_tibble(scores(nmds_k2, display = "sites")) %>% mutate(stage = stages, site = sites)
   
-  # nmds_k3 = metaMDS(diss_matrix_mean, distance = "bray", trymax = 500, k=3)
-  # nmds_k3$stress; stressplot(nmds_k3)
-  # nmds_df = as_tibble(scores(nmds_k3, display = "sites")) %>% mutate(stage = stages, site = sites)
-  
   hull_df = nmds_df %>%
     group_by(stage) %>%
     slice(chull(NMDS1, NMDS2))
   
   fig_nmds_color = ggplot(nmds_df, aes(x = NMDS1, y = NMDS2, color = stage, shape = stage)) +
     geom_point(size = 2, alpha = 0.8) +
-    # geom_polygon(data = hull_df, aes(fill = stage, color = stage), alpha = 0.1) +
-    # stat_ellipse(level = 0.95, aes(fill = stage), geom = "polygon") +
-    # geom_text(aes(label = site), size = 2.5, vjust = -0.5) +
     scale_color_manual(values = colors_stats) + scale_fill_manual(values = alpha(colors_stats, 0.1)) +
     scale_shape_manual(values = c(16, 17, 4, 15)) +
     theme(legend.position = "none") +
@@ -615,12 +608,10 @@ print(cor_results, digits = 3)
 # Q: Are thinned assemblages more similar to mature than to stem exclusion?
 {
   # Now calculate the posterior probability that Thinning is compositionally closer to Stem exclusion than to Mature, with no baseline correction needed since both comparisons are raw between-group dissimilarities on the same scale.
-  # Indices for each stage
   idx_thin = which(stages == "Thinning")
   idx_stem = which(stages == "Stem exclusion")
   idx_mat  = which(stages == "Mature")
   
-  # Storage
   thin_vs_stem = numeric(length(iter_sample))
   thin_vs_mat  = numeric(length(iter_sample))
   
@@ -649,8 +640,7 @@ print(cor_results, digits = 3)
   idx_mat  = which(stages == "Mature")
   
   age_thin = age[idx_thin]  # one age per thinned site
-  
-  # Storage
+
   slope     = numeric(length(iter_sample))
   intercept = numeric(length(iter_sample))
   

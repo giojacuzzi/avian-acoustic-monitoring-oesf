@@ -1,4 +1,4 @@
-## 1_agg_traits.R ##############################################################
+################################################################################
 # Aggregate species functional traits into a single dataframe. 
 # Generates figure: S2
 #

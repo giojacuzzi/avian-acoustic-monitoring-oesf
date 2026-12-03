@@ -115,11 +115,6 @@ for (m in seq_along(models$model)) {
     ) %>% left_join(param_alpha_point_data %>% select(param, name), by = c("param")) %>% left_join(match_i, by = c("i" = "species_idx")) %>% left_join(groups, by = c("species" = "common_name"))
   results[[model]][["alpha_point"]] = alpha_point
   
-  # ggplot(alpha_season %>% mutate(species = fct_reorder(species, mean)), aes(x = mean, y = species, color = group)) +
-  #   geom_vline(xintercept = 0) + geom_point(position = position_dodge(width = 0.5), size = 2) +
-  #   geom_errorbarh(aes(xmin = `2.5%`, xmax = `97.5%`), height = 0.1, position = position_dodge(width = 0.5)) +
-  #   labs(title = "season") + theme(legend.position = "bottom")
-  
   mu_alpha_plot = msom_summary %>% as.data.frame() %>% rownames_to_column("parameter") %>%
     filter(str_starts(parameter, "mu.alpha_plot")) %>%
     mutate(param = str_extract(parameter, "alpha_plot\\d+")) %>%
@@ -556,17 +551,16 @@ ggsave("data/cache/figures/fig_S4A.pdf", fig_S4A, width = 7, height = 5)
   param_beta_point_data
   
   # Species-specific marginal detection probability vs yday (quadratic)
-  
   yday_mat      = param_beta_point_data$data[[3]]
-  yday_mean_raw = attr(yday_mat, "scaled:center")  # 159.2048
-  yday_sd_raw   = attr(yday_mat, "scaled:scale")   # 30.22745
+  yday_mean_raw = attr(yday_mat, "scaled:center")
+  yday_sd_raw   = attr(yday_mat, "scaled:scale")
   yday_std_vals = yday_mat[is.finite(yday_mat)]
   
-  beta3_sims    = msom$sims.list$beta_point3     # [n_iter, n_species]
-  beta3_sq_sims = msom$sims.list$beta_point3_sq  # [n_iter, n_species]
-  v_sims        = msom$sims.list$v               # [n_iter, n_stages, n_species]
+  beta3_sims    = msom$sims.list$beta_point3
+  beta3_sq_sims = msom$sims.list$beta_point3_sq
+  v_sims        = msom$sims.list$v
   
-  v_marg_sims = apply(v_sims, c(1, 3), mean)    # [n_iter, n_species]
+  v_marg_sims = apply(v_sims, c(1, 3), mean)
   
   n_grid       = 200
   yday_std_seq = seq(min(yday_std_vals), max(yday_std_vals), length.out = n_grid)
@@ -577,8 +571,8 @@ ggsave("data/cache/figures/fig_S4A.pdf", fig_S4A, width = 7, height = 5)
     # logit(p) posterior matrix: [n_iter x n_grid]
     logit_p =
       v_marg_sims[, i]    %o% rep(1, n_grid) +   # intercept
-      beta3_sims[, i]     %o% yday_std_seq    +   # linear yday
-      beta3_sq_sims[, i]  %o% yday_std_seq^2      # quadratic yday
+      beta3_sims[, i]     %o% yday_std_seq    +  # linear yday
+      beta3_sq_sims[, i]  %o% yday_std_seq^2     # quadratic yday
     
     p_mat = plogis(logit_p)  # [n_iter x n_grid]
     
@@ -751,11 +745,7 @@ fig_S3 = ggplot(
   scale_color_manual(
     values = c("All species" = "grey30", "Nesting guild" = "#fc6964", "Foraging guild" = "#4893fb")
   ) +
-  labs(
-    x     = "Coefficient estimate",
-    y     = NULL,
-    color = "Model"
-  ) +
+  labs(x = "Coefficient estimate", y = NULL, color = "Model") +
   theme(
     panel.border          = element_blank(),
     axis.line.x           = element_line(color = "gray70"),
@@ -767,8 +757,7 @@ fig_S3 = ggplot(
 
 print(fig_S3)
 
-ggsave("data/cache/figures/fig_S3.pdf", fig_S3,
-       width = 9, height = 10)
+ggsave("data/cache/figures/fig_S3.pdf", fig_S3, width = 9, height = 10)
 
 alpha_homerange_combined %>%
   select(sp_name, name, model, mean) %>%

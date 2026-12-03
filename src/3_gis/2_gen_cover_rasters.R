@@ -1,4 +1,4 @@
-## 2_gen_cover_rasters.R #########################################################################################
+################################################################################
 # Generate and inspect raster(s) for landscape cover
 #
 ## OUTPUT:
@@ -8,10 +8,9 @@ path_out = "data/cache/3_gis/2_gen_cover_rasters"
 # Base RS-FRIS data (0.1 acre resolution, i.e. ~404m2 or 20.10836 * 20.10836 m grain, roughly 1% of the area of a 100m radius circle)
 # RS-FRIS 4.0 uses a combination of 2019 and 2020 photogrammetry.
 # RS-FRIS 5.0 uses a combination of 2021 and 2022 photogrammetry. 
-# TODO: Calculate on a yearly basis!
 path_rsfris = "data/environment/rsfris_study_area"
 path_trait_data = "data/cache/trait_data/trait_data.csv"
-###########################################################################################################
+################################################################################
 
 source("src/global.R")
 
@@ -21,7 +20,6 @@ species_trait_data = read_csv(path_trait_data, show_col_types = FALSE)
 
 options(mapview.maxpixels = 2117676)
 
-##############################################################################
 # Study area, sites, boundaries, and helper functions
 
 # ARU locations (sites)
@@ -86,7 +84,6 @@ for (t in rsfris_version_years$year) {
   rast_age = round(year_baseline - rast_origin_imputed)
   
   # Determine thinning treatment
-  # TODO: Check thinning class validity for sites: ca263i (mature), ap022i (standinit), az041i (standinit), 
   poly_thinning_treatment = st_read('data/environment/GIS Data/Forest Development Strata/ThinAfter94NoHarvSinceClipByInitBuf3.shp') %>% 
     st_transform(crs_m) %>% select(TECHNIQUE_, FMA_DT, FMA_STATUS) %>% janitor::clean_names() %>%
     mutate(technique = technique %>% str_to_lower(), fma_status = fma_status %>% str_to_lower()) %>%
@@ -239,7 +236,7 @@ for (t in rsfris_version_years$year) {
   
     # Clean raster by generalizing minimum patch area and width
       
-    message("Cleaning cover raster '", rast_name, "' (current time ", time_start <- Sys.time(), ")")
+    message("Cleaning cover raster '", rast_name, "' (current time ", time_start = Sys.time(), ")")
     
     r = rast_cover[[rast_name]]
     cell_res = res(r)[1] # cell resolution (in meters)
@@ -264,7 +261,7 @@ for (t in rsfris_version_years$year) {
         r_patches = classify(r_patches, cbind(1:max_patch_id, start_id:(start_id + max_patch_id - 1)))
         start_id = start_id + max_patch_id
       }
-      patch_list[[as.character(cl)]] <- r_patches
+      patch_list[[as.character(cl)]] = r_patches
       pb$tick()
     }
     
@@ -337,8 +334,7 @@ for (t in rsfris_version_years$year) {
     total = length(patch_ids_to_generalize)
     pb = progress_bar$new(format = "[:bar] :percent :elapsedfull (ETA :eta)", total = total, clear = FALSE)
     for (small_patch_id in patch_ids_to_generalize) {
-      # print(round(i / total, 3))
-      
+
       # mapview(trim(classify(patch_stack[["patch_id"]], cbind(small_patch_id, 1), others = NA)))
       
       patch_cells = which(values(p) == small_patch_id)
@@ -363,7 +359,7 @@ for (t in rsfris_version_years$year) {
       }
       
       # Replace the small patch cells with the majority class
-      values(r_clean)[patch_cells] <- majority_class
+      values(r_clean)[patch_cells] = majority_class
       
       i = i + 1
       pb$tick()
@@ -472,5 +468,4 @@ for (t in rsfris_version_years$year) {
     mapview(poly_thinning_treatment) +
     mapview(data_plot_scale, label = data_plot_scale$site) +
     mapview(st_buffer(data_plot_scale, 100), col.regions = 'transparent', lwd = 2)
-
 }

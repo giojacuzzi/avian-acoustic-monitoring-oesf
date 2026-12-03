@@ -1,4 +1,4 @@
-# extract_class_predictions.R ##################################################################
+################################################################################
 # Extract predictions above a confidence threshold for the target submodel for a specific class.
 # These can be used with the audio data to derive species- and model-specific segments.
 #
@@ -7,11 +7,11 @@ focal_classes = c("olive-sided flycatcher", "western bluebird")
 threshold = 0.99
 #
 # OUTPUT:
-path_out = "data/debug/helper_get_class_predictions/" # TODO: Change filepath
+path_out = "data/debug/helper_get_class_predictions/"
 #
 # INPUT:
-path_prediction_data = "data/cache/1_pam/2_agg_raw_predictions/NEW_prediction_data.feather" # TODO: Change filepath
-################################################################################################
+path_prediction_data = "data/cache/1_pam/2_agg_raw_predictions/prediction_data.feather"
+################################################################################
 
 library(dplyr)
 library(readr)
@@ -19,7 +19,7 @@ library(purrr)
 library(crayon)
 
 message("Loading all prediction data")
-pred_data = read_feather(path_prediction_data) # TODO: Read all prediction data as a tibble
+pred_data = read_feather(path_prediction_data)
 
 for (focal_class in focal_classes) {
   

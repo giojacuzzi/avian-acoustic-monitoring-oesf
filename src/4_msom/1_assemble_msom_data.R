@@ -1,4 +1,4 @@
-# 1_assemble_msom_data.R ####################################################################################
+################################################################################
 # Derive MSOM-ready data:
 # - Putative detection array (site x survey x species x season) from both manually validated and thresholded prediction data.
 # - Occurrence predictor data at both plot and homerange scales
@@ -11,17 +11,17 @@ min_sites_detected = 1 # Minimum number of sites present to retain a species for
 out_cache_dir  = "data/cache/4_msom/1_assemble_msom_data"
 path_out_y     = paste0(out_cache_dir, "/y.rds")
 path_out_xyday = paste0(out_cache_dir, "/xyday.rds")
-path_out_occurrence_predictor_plot_data      = paste0(out_cache_dir, "/V3_occurrence_predictor_plot_data.rds")
-path_out_occurrence_predictor_homerange_data = paste0(out_cache_dir, "/V3_occurrence_predictor_homerange_data.rds")
-path_out_detection_predictor_data            = paste0(out_cache_dir, "/V3_detection_predictor_data.rds")
+path_out_occurrence_predictor_plot_data      = paste0(out_cache_dir, "/occurrence_predictor_plot_data.rds")
+path_out_occurrence_predictor_homerange_data = paste0(out_cache_dir, "/occurrence_predictor_homerange_data.rds")
+path_out_detection_predictor_data            = paste0(out_cache_dir, "/detection_predictor_data.rds")
 #
 # INPUT:
-path_community_array_predictions = "data/cache/1_pam/3_agg_community_arrays/V2_community_array_predictions.rds"
-path_community_array_surveydates = "data/cache/1_pam/3_agg_community_arrays/V2_community_array_surveydates.rds"
-path_calibration_results         = "data/cache/1_pam/1_classifier_calibration/NEW_calibration_results_raw.csv"
-path_annotations                 = "data/cache/1_pam/1_classifier_calibration/NEW_annotations_clean.csv"
-path_predictors_detection  = "data/cache/3_gis/6_calc_detection_vars/V2_data_detection.rds"
-##################################################################################################################
+path_community_array_predictions = "data/cache/1_pam/3_agg_community_arrays/community_array_predictions.rds"
+path_community_array_surveydates = "data/cache/1_pam/3_agg_community_arrays/community_array_surveydates.rds"
+path_calibration_results         = "data/cache/1_pam/1_classifier_calibration/calibration_results_raw.csv"
+path_annotations                 = "data/cache/1_pam/1_classifier_calibration/annotations_clean.csv"
+path_predictors_detection  = "data/cache/3_gis/6_calc_detection_vars/data_detection.rds"
+################################################################################
 
 source("src/global.R")
 
@@ -153,8 +153,6 @@ for (i in species) {
     }
   }
 }
-
-# TODO: If a site is manually confirmed, accept all other detections above minimum threshold as 1
 
 # Inspect examples
 ylist[["american robin"]][["2020"]]
