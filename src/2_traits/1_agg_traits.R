@@ -1,5 +1,5 @@
 ## 1_agg_traits.R #########################################################################################
-# Aggregate species functional traits into a single dataframe
+# Aggregate species functional traits into a single dataframe. 
 #
 ## OUTPUT:
 path_out = "data/cache/2_traits/1_agg_traits/trait_data.csv"

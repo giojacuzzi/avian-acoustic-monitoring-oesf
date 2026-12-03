@@ -1,5 +1,5 @@
 ## 4_inspect_occurrence_vars.R ###############################################################################
-# Inspect variables for occurrence
+# Inspect variables for occurrence. Generates figure S1.
 #
 ## INPUT:
 path_plot_scale_data       = "data/cache/3_gis/3_calc_occurrence_vars/V2_data_plot_scale_2020_clean_strata_4.rds"
@@ -309,10 +309,9 @@ fig_S_other = data_plot_scale %>%
   facet_wrap(~ variable, scales = "free", ncol = 1) +
   labs(x = NULL, y = "Count")
 
-fig_S_habitat = fig_stage_plot_habitat + (fig_tree_species / fig_S_other +
+fig_S1 = fig_stage_plot_habitat + (fig_tree_species / fig_S_other +
                             plot_layout(heights = c(1, 1))) +
   plot_layout(widths = c(5, 2)) +
-  plot_annotation(tag_levels = "A"); fig_S_habitat
+  plot_annotation(tag_levels = "A"); fig_S1
 
-ggsave("data/cache/figs/fig_S_habitat.pdf", fig_S_habitat,
-       width = 10, height = 11)
+ggsave("data/cache/figures/fig_S1.pdf", fig_S1, width = 10, height = 11)
